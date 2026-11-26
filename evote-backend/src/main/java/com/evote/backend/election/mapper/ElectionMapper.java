@@ -15,6 +15,8 @@ public class ElectionMapper {
         Election entity = new Election();
         entity.setMetadataCid(request.getIpfsCid());
         entity.setMetadataHash(request.getMetadataHash());
+        entity.setPublicKeyX(request.getPkx());
+        entity.setPublicKeyY(request.getPky());
         entity.setStartTime(request.getStartTime());
         entity.setEndTime(request.getEndTime());
         entity.setClosed(false);

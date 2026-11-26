@@ -1,29 +1,27 @@
 package com.evote.backend.voter.controller;
 
 import com.evote.backend.voter.dto.VoterRegistrationRequest;
-import com.evote.backend.voter.dto.VoterRegistrationResponse;
 import com.evote.backend.voter.service.VoterService;
+import com.evote.backend.blockchain.remote.OperationStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.UUID;
 
-@RestController
-@RequestMapping("/elections/{electionId}/voters")
-@RequiredArgsConstructor
+@RestController @RequiredArgsConstructor
+@RequestMapping("/api/voter/elections/{electionId}/registration")
+@PreAuthorize("hasRole('VOTER')")
 public class VoterController {
-
-    private final VoterService voterService;
-
-    @PostMapping
-    public ResponseEntity<VoterRegistrationResponse> registerVoter(
-            @PathVariable UUID electionId,
-            @Valid @RequestBody VoterRegistrationRequest request
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(voterService.registerVoter(electionId, request));
+    private final VoterService voters;
+    @PostMapping public ResponseEntity<OperationStatus> register(@PathVariable UUID electionId,
+            @Valid @RequestBody VoterRegistrationRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.accepted().body(voters.registerVoter(electionId,request,jwt.getSubject()));
+    }
+    @GetMapping public OperationStatus status(@PathVariable UUID electionId, @AuthenticationPrincipal Jwt jwt) {
+        return voters.registrationStatus(electionId,jwt.getSubject());
     }
 }

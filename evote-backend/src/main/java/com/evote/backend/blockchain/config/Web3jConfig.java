@@ -3,15 +3,11 @@ package com.evote.backend.blockchain.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.http.HttpService;
-import org.web3j.tx.FastRawTransactionManager;
 import org.web3j.tx.TransactionManager;
 import org.web3j.tx.gas.ContractGasProvider;
 import org.web3j.tx.gas.StaticGasProvider;
-import org.web3j.tx.response.PollingTransactionReceiptProcessor;
-import org.web3j.tx.response.TransactionReceiptProcessor;
 import org.web3j.utils.Convert;
 
 import java.io.IOException;
@@ -54,27 +50,7 @@ public class Web3jConfig {
     }
 
     @Bean
-    public Credentials credentials(@Value("${PRIVATE_KEY}") String privateKey) {
-        return Credentials.create(privateKey);
-    }
-
-
-//    @Bean
-//    public TransactionManager transactionManager(Web3j web3j, Credentials deployerCredentials, BigInteger chainId) {
-//        // FastRawTransactionManager signs locally and handles nonce; chainId ensures EIP-155 signing domain
-//        return new FastRawTransactionManager(web3j, deployerCredentials, chainId.longValue());
-//    }
-
-    @Bean
-    public TransactionManager web3jTransactionManager(Web3j web3j, Credentials credentials, BigInteger chainId) {
-        // We use a PollingTransactionReceiptProcessor to wait for the receipt
-        TransactionReceiptProcessor receiptProcessor = new PollingTransactionReceiptProcessor(web3j, 1000, 40);
-
-        return new FastRawTransactionManager(
-                web3j,
-                credentials,
-                chainId.longValue(),
-                receiptProcessor
-        );
+    public TransactionManager web3jTransactionManager(Web3j web3j) {
+        return new org.web3j.tx.ReadonlyTransactionManager(web3j, "0x0000000000000000000000000000000000000000");
     }
 }

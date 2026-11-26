@@ -12,6 +12,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
+@org.springframework.scheduling.annotation.EnableScheduling
 @Configuration
 public class SecurityConfig {
 
@@ -37,7 +39,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource configurationSource(){
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Idempotency-Key"));
         config.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
         config.setAllowedOrigins(List.of("http://localhost:5173"));
         config.setMaxAge(3600L);

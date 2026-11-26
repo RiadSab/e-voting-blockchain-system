@@ -21,13 +21,15 @@ public class DeploymentsConfig {
     private String deploymentInfoPath;
 
     @Bean
-    public DeploymentsInfo deploymentsInfo(){
+    public DeploymentsInfo deploymentsInfo(BigInteger rpcChainId){
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             File file = new File(deploymentInfoPath);
             JsonNode rootNode = objectMapper.readTree(file);
 
+            if (rootNode.has(rpcChainId.toString())) rootNode = rootNode.get(rpcChainId.toString());
             BigInteger chainId = new BigInteger(getFieldAsText(rootNode, "chainId"));
+            if (!chainId.equals(rpcChainId)) throw new IllegalStateException("Deployment chain ID does not match RPC");
             String network = getFieldAsText(rootNode, "network");
             String factory = getFieldAsText(rootNode, "factory");
             String tallyVerifier = getOptionalFieldAsText(rootNode, "tallyVerifier");

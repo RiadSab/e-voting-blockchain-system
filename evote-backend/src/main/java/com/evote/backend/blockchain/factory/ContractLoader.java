@@ -2,9 +2,7 @@ package com.evote.backend.blockchain.factory;
 
 import com.evote.backend.blockchain.config.DeploymentsInfo;
 import com.evote.backend.blockchain.contract.Election;
-import com.evote.backend.blockchain.contract.ElectionFactory;
 import com.evote.backend.blockchain.contract.Semaphore;
-import com.evote.backend.blockchain.contract.TallyVerifier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.web3j.protocol.Web3j;
@@ -22,16 +20,6 @@ public class ContractLoader {
 
     public Election loadElectionContract(String contractAddress) {
         return Election.load(contractAddress, web3j, txManager, gasProvider);
-    }
-
-    public ElectionFactory loadElectionFactoryContract() {
-        String contractAddress = deploymentsInfo.getFactory();
-        return ElectionFactory.load(contractAddress, web3j, txManager, gasProvider);
-    }
-
-    public TallyVerifier loadTallyVerifierContract() {
-        String contractAddress = String.valueOf(deploymentsInfo.getTallyVerifier());
-        return TallyVerifier.load(contractAddress, web3j, txManager, gasProvider);
     }
 
     public Semaphore loadSemaphoreContract() {

@@ -24,6 +24,8 @@ public class Election extends BaseEntityUuid {
     private String contractAddress;
     private String metadataCid;
     private String metadataHash;
+    private String publicKeyX;
+    private String publicKeyY;
     private Long semaphoreGroupId;
     private Long registrationStartTime;
     private Long registrationEndTime;
@@ -32,6 +34,7 @@ public class Election extends BaseEntityUuid {
 
     private boolean closed = false;
     private boolean tallyPublished = false;
+    @jakarta.persistence.OrderBy("slotIndex ASC")
     @OneToMany
     @JoinColumn(name = "election_id", insertable = false, updatable = false)
     private List<Candidate> candidates = new java.util.ArrayList<>();

@@ -34,16 +34,18 @@ logging:
     org.springframework.jdbc.datasource: DEBUG
     org.springframework.boot: DEBUG
 web3j:
-  client-address: http://localhost:8545
+  client-address: ${RPC_URL:http://localhost:8545}
 
-meerkle-service:
+merkle-service:
     url: http://localhost:4000
 
 contract:
-  deployment-info-path: ${user.home}/e-voting-blockchain-system/evote-foundry/deployments/deployments.json
+  deployment-info-path: ${CONTRACT_DEPLOYMENT_INFO_PATH:${user.home}/e-voting-blockchain-system/evote-foundry/deployments/deployments.json}
 
 
 GAS_LIMIT: 15000000
 GAS_PRICE_GWEI: 20
 
-PRIVATE_KEY: ${PRIVATE_KEY}
+tx-service:
+  url: ${TX_SERVICE_URL:http://localhost:4002}
+  token: ${TX_SERVICE_TOKEN}

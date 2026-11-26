@@ -47,6 +47,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    ProblemDetail handleResponseStatus(org.springframework.web.server.ResponseStatusException e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatusCode(), e.getReason() == null ? "Request failed" : e.getReason());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail handleGenericException(Exception e) {
         log.error("Unhandled exception occurred: ", e);

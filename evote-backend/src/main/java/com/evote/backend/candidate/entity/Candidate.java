@@ -11,7 +11,9 @@ import java.util.UUID;
 @Entity
 @Data
 public class Candidate extends BaseEntityUuid {
+    @jakarta.persistence.Column(name = "election_id")
     private UUID electionId;
+    private Integer slotIndex;
     private String firstName;
     private String lastName;
     private String partyName;

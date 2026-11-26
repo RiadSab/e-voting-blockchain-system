@@ -1,12 +1,92 @@
 package com.evote.backend;
 
+import com.evote.backend.blockchain.config.DeploymentsInfo;
+import com.evote.backend.blockchain.remote.ChainOperation;
+import com.evote.backend.blockchain.remote.ChainOperationRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import java.math.BigInteger;
+import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(classes = EvoteBackendApplication.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "spring.datasource.url=jdbc:h2:mem:evote;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+    "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa", "spring.datasource.password=",
+    "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect", "spring.jpa.hibernate.ddl-auto=create-drop",
+    "tx-service.token=test-service-token-at-least-32-characters", "tx-service.poll-ms=3600000",
+    "logging.level.org.springframework=ERROR", "logging.level.org.hibernate=ERROR"
+})
 class EvoteBackendApplicationTests {
+    @TestBean(methodName="localChainId") BigInteger rpcChainId;
+    @TestBean(methodName="localDeployments") DeploymentsInfo deploymentsInfo;
+    @TestBean(methodName="localDecoder") JwtDecoder jwtDecoder;
+    @TestBean(methodName="localClient") com.evote.backend.blockchain.remote.TxServiceClient txServiceClient;
+    static BigInteger localChainId() { return BigInteger.valueOf(31337); }
+    static DeploymentsInfo localDeployments() {
+        return new DeploymentsInfo(localChainId(),"test","0x0000000000000000000000000000000000000001",null,"0x0000000000000000000000000000000000000002");
+    }
+    static JwtDecoder localDecoder() {
+        return token -> org.springframework.security.oauth2.jwt.Jwt.withTokenValue(token).header("alg","test").subject(token)
+                .claim("realm_access", java.util.Map.of("roles", java.util.List.of("admin".equals(token) ? "ADMIN" : "VOTER"))).build();
+    }
+    static com.evote.backend.blockchain.remote.TxServiceClient localClient() { return new FakeClient(); }
+    static class FakeClient extends com.evote.backend.blockchain.remote.TxServiceClient {
+        final java.util.Set<String> accepted = new java.util.HashSet<>();
+        FakeClient() { super("http://127.0.0.1:1", "x".repeat(32)); }
+        @Override public com.evote.backend.blockchain.remote.TxOperation submit(String path, String key, String json) {
+            if (accepted.add(key)) throw new org.springframework.web.client.ResourceAccessException("Response lost after acceptance");
+            return new com.evote.backend.blockchain.remote.TxOperation(key,"submitted","0xhash",null,null,null);
+        }
+        @Override public com.evote.backend.blockchain.remote.TxOperation get(String id) {
+            return new com.evote.backend.blockchain.remote.TxOperation(id,"confirmed","0xhash","9",
+                    java.util.Map.of("electionId","1","electionAddress","0x0000000000000000000000000000000000000003","semaphoreGroupId","1"),null);
+        }
+    }
+    @Autowired com.evote.backend.blockchain.remote.TransactionCoordinator transactions;
+    @Autowired com.evote.backend.election.repository.ElectionRepository elections;
+    @Autowired com.evote.backend.candidate.repository.CandidateRepository candidates;
+    @org.springframework.beans.factory.annotation.Value("${local.server.port}") int port;
 
-	@Test
-	void contextLoads() {
-	}
+    @Autowired ChainOperationRepository operations;
+    @Test void contextLoadsAndPersistsOperationsWithoutSigningCredentials() {
+        var op=new ChainOperation(); op.setKind("register"); op.setPath("/test"); op.setPayload("{}");
+        operations.saveAndFlush(op);
+        assertEquals("queued",operations.findById(op.getId()).orElseThrow().getState());
+    }
+    @Test void resumesAcceptedOperationAndAppliesConfirmedCreationOnce() {
+        var candidate1=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
+        var candidate2=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
+        var request=new com.evote.backend.election.dto.ElectionCreateRequest();
+        request.setTitle("Test"); request.setCandidateIds(java.util.List.of(candidate2.getId(),candidate1.getId()));
+        request.setPkx("1"); request.setPky("2"); request.setRegistrationStartTime(10L); request.setRegistrationEndTime(20L);
+        request.setStartTime(30L); request.setEndTime(40L);
+        var id=java.util.UUID.randomUUID(); var body=java.util.Map.of("pkx","1");
+        assertEquals("queued", transactions.submit(id,"create",id,"/internal/elections",body,request).state());
+        assertTrue(operations.findById(id).isPresent());
+        assertEquals("submitted", transactions.submit(id,"create",id,"/internal/elections",body,request).state());
+        assertEquals("confirmed",transactions.status(id).state());
+        assertEquals("confirmed",transactions.status(id).state());
+        assertEquals("Test",elections.findById(id).orElseThrow().getTitle());
+        assertEquals(0,candidates.findById(candidate2.getId()).orElseThrow().getSlotIndex());
+        assertEquals(1,candidates.findById(candidate1.getId()).orElseThrow().getSlotIndex());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> transactions.submit(id,"create",id,"/internal/elections",java.util.Map.of("pkx","2"),request));
+    }
+    @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsRemoved() throws Exception {
+        var http=java.net.http.HttpClient.newHttpClient();
+        String base="http://127.0.0.1:"+port;
+        var builder=java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+"/api/admin/elections"))
+                .header("Content-Type","application/json").header("Idempotency-Key",java.util.UUID.randomUUID().toString())
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}"));
+        assertEquals(401,http.send(builder.build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(403,http.send(builder.setHeader("Authorization","Bearer voter").build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(400,http.send(builder.setHeader("Authorization","Bearer admin").build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
+        var vote=java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+"/api/elections/"+java.util.UUID.randomUUID()+"/votes"))
+                .header("Authorization","Bearer voter").header("Content-Type","application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}"));
+        assertEquals(404,http.send(vote.build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
+    }
+
 }

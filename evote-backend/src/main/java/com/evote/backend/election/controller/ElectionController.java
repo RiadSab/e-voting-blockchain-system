@@ -9,11 +9,6 @@ import com.evote.backend.zk.merkle.dto.MerkleProofDto;
 import com.evote.backend.zk.semaphore.dto.SemaphoreInputsDto;
 import com.evote.backend.election.service.ElectionService;
 import com.evote.backend.zk.merkle.service.MerkleClientService;
-import com.evote.backend.vote.dto.SubmitVoteRequest;
-import com.evote.backend.vote.dto.SubmitVoteResponse;
-import com.evote.backend.vote.service.VoteService;
-import com.evote.backend.voter.dto.VoterRegistrationRequest;
-import com.evote.backend.voter.dto.VoterRegistrationResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
-
 
 @RequiredArgsConstructor
 @RestController
@@ -58,29 +52,14 @@ public class ElectionController {
     }
 
 
-    @PostMapping("/{electionId}/candidates")
-    public ResponseEntity<UUID> registerCandidate(
-            @PathVariable UUID electionId,
-            @Valid @RequestBody RegisterCandidate request
-    )
-    {
-        return ResponseEntity.status(201).body(electionService.registerCandidate(electionId, request));
-    }
-
-    // close election, trigger snapshot creation on merkle service and return snapshot details
-    @PostMapping("/{electionId}/close")
+    // Build a snapshot after the on-chain registration window ends.
+    @PostMapping("/{electionId}/snapshot")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CreateSnapshotResponseDto> closeElection(@PathVariable UUID electionId) {
-        CreateSnapshotRequestDto req = electionService.closeElection(electionId);
+        CreateSnapshotRequestDto req = electionService.prepareSnapshot(electionId);
         CreateSnapshotResponseDto res = merkleClientService.createSnapshot(req);
 
         return ResponseEntity.ok(res);
-    }
-
-    @PostMapping("/{electionId}/close-registration")
-    public ResponseEntity<?> closeRegistration(@PathVariable UUID electionId) {
-        electionService.closeRegistration(electionId);
-        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/all")

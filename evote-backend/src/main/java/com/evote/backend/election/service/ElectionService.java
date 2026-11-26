@@ -1,7 +1,6 @@
 package com.evote.backend.election.service;
 
-import com.evote.backend.blockchain.config.DeploymentsConfig;
-import com.evote.backend.blockchain.contract.ElectionFactory;
+import com.evote.backend.blockchain.config.DeploymentsInfo;
 import com.evote.backend.blockchain.contract.Semaphore;
 import com.evote.backend.shared.enums.ElectionStatus;
 import com.evote.backend.zk.merkle.dto.CreateSnapshotRequestDto;
@@ -9,7 +8,6 @@ import com.evote.backend.zk.semaphore.dto.SemaphoreInputsDto;
 import com.evote.backend.election.dto.*;
 import com.evote.backend.candidate.entity.Candidate;
 import com.evote.backend.election.entity.Election;
-import com.evote.backend.blockchain.tx.TxResult;
 import com.evote.backend.blockchain.factory.ContractLoader;
 import static  com.evote.backend.shared.mapper.SharedMapper.toBigInt;
 import static com.evote.backend.election.mapper.ElectionMapper.toElectionDetailsDto;
@@ -18,7 +16,6 @@ import static com.evote.backend.election.mapper.ElectionMapper.toElectionSummary
 
 import com.evote.backend.candidate.repository.CandidateRepository;
 import com.evote.backend.election.repository.ElectionRepository;
-import com.evote.backend.blockchain.service.BlockchainTransactionService;
 import com.evote.backend.blockchain.service.BlockchainViewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,9 +30,9 @@ import java.util.UUID;
 public class ElectionService {
 
     private final BlockchainViewService viewService;
-    private final BlockchainTransactionService txService;
+    private final com.evote.backend.blockchain.remote.TransactionCoordinator transactionCoordinator;
     private final ContractLoader contractLoader;
-    private final DeploymentsConfig deploymentsConfig;
+    private final DeploymentsInfo deploymentsInfo;
 
 
     private final ElectionRepository electionRepo;
@@ -75,54 +72,28 @@ public class ElectionService {
     }
 
 
-    public ElectionCreateResponse createElection(ElectionCreateRequest request) {
-        String metadataCid = request.getIpfsCid();
-        String metadataHash = request.getMetadataHash();
-        Long startTime = request.getStartTime();
-        Long endTime = request.getEndTime();
-        String pky = request.getPky();
-        String pkx = request.getPkx();
-        String tallyVerifier = request.getTallyVerifier();
-
-        // deploy the election contract, take the address, groupId
-        ElectionFactory electionFactory = contractLoader.loadElectionFactoryContract();
-        TxResult txResult = txService.sendAndWait(
-                "createElection",
-                () -> electionFactory.createElection(
-                        metadataCid,
-                        metadataHash.getBytes(),
-                        toBigInt(pkx, "pkx"),
-                        toBigInt(pky, "pky"),
-                        toBigInt(startTime.toString(), "startTime"),
-                        toBigInt(endTime.toString(), "endTime"),
-                        tallyVerifier
-                )
-        );
-        List<ElectionFactory.ElectionCreatedEventResponse> events = electionFactory.getElectionCreatedEvents(txResult.receipt());
-        if (events.isEmpty()) {
-            throw new IllegalStateException("No ElectionCreated event found in transaction " + txResult.txHash());
-        }
-        String electionAddress = events.get(0).electionAddress;
-
-        com.evote.backend.blockchain.contract.Election election = contractLoader.loadElectionContract(electionAddress);
-        BigInteger semaphoreGroupIdBigInt = viewService.callView("semaphoreGroupId", election::semaphoreGroupId);
-        Long semaphoreGroupId = semaphoreGroupIdBigInt.longValue();
-        BigInteger electionIdOnChain = events.get(0).electionId;
-
-
-        // map the entity and save it in DB
-        Election entity = toElectionEntity(request, semaphoreGroupId, electionAddress, electionIdOnChain);
-
-        electionRepo.save(entity);
-        return new ElectionCreateResponse(
-                entity.getId().toString(),
-                "Election created successfully, will be active at the start time",
-                ElectionStatus.UPCOMING,
-                txResult.txHash(),
-                electionAddress,
-                Long.toString(entity.getCreatedAt().getEpochSecond()),
-                txResult.receipt().getBlockNumber().toString()
-        );
+    public com.evote.backend.blockchain.remote.OperationStatus createElection(ElectionCreateRequest request, UUID operationId) {
+        if (request.getCandidateIds().stream().distinct().count() != request.getCandidateIds().size()
+                || candidateRepository.findAllById(request.getCandidateIds()).size() != request.getCandidateIds().size())
+            throw new IllegalArgumentException("Supply distinct existing candidate IDs");
+        if (candidateRepository.findAllById(request.getCandidateIds()).stream()
+                .anyMatch(c -> c.getElectionId() != null && !operationId.equals(c.getElectionId())))
+            throw new IllegalArgumentException("Candidate already belongs to another election");
+        if (!(request.getRegistrationStartTime() < request.getRegistrationEndTime()
+                && request.getRegistrationEndTime() <= request.getStartTime() && request.getStartTime() < request.getEndTime()))
+            throw new IllegalArgumentException("Invalid election time windows");
+        if (request.getMetadataHash() == null || !request.getMetadataHash().matches("0x[0-9a-fA-F]{64}"))
+            throw new IllegalArgumentException("metadataHash must be a bytes32 hex digest");
+        var payload = new java.util.LinkedHashMap<String, String>();
+        payload.put("ipfsCid", request.getIpfsCid()); payload.put("metadataHash", request.getMetadataHash());
+        payload.put("pkx", request.getPkx()); payload.put("pky", request.getPky());
+        payload.put("registrationStartTime", request.getRegistrationStartTime().toString());
+        payload.put("registrationEndTime", request.getRegistrationEndTime().toString());
+        payload.put("startTime", request.getStartTime().toString()); payload.put("endTime", request.getEndTime().toString());
+        payload.put("candidatesCount", Integer.toString(request.getCandidateIds().size()));
+        payload.put("tallyVerifier", request.getTallyVerifier() == null ? request.getElectoralAuthority() : request.getTallyVerifier());
+        payload.put("electionAuthority", request.getElectoralAuthority());
+        return transactionCoordinator.submit(operationId, "create", operationId, "/internal/elections", payload, request);
     }
 
     public List<ElectionSummaryDto> getOpenElections() {
@@ -141,64 +112,15 @@ public class ElectionService {
         return toElectionDetailsDto(election);
     }
 
-    //TODO: DECIDE WHAT TO RETURN EXACTLY later
-    public UUID registerCandidate(UUID electionId, RegisterCandidate request) {
-        Optional<Election> electionOpt = electionRepo.findById(electionId);
-        if (electionOpt.isEmpty()) {
-            throw new IllegalArgumentException("Election not found: " + electionId);
-        }
-        Candidate candidate = new Candidate();
-        candidate.setElectionId(electionId);
-        candidate.setFirstName(request.getFirstName());
-        candidate.setLastName(request.getLastName());
-        candidate.setPartyName(request.getPartyName());
-        candidate.setPartyId(request.getPartyId());
-        candidate.setManifestCid(request.getManifestCid());
-
-        candidateRepository.save(candidate);
-        return candidate.getId();
-    }
-
-    public CreateSnapshotRequestDto closeElection(UUID electionId) {
-        Optional<Election> electionOpt = electionRepo.findById(electionId);
-        if (electionOpt.isEmpty()) {
-            throw new IllegalArgumentException("Election not found: " + electionId);
-        }
-        Election electionEntity = electionOpt.get();
-        String electionContractAddress = electionEntity.getContractAddress();
-        com.evote.backend.blockchain.contract.Election electionContract = contractLoader.loadElectionContract(electionContractAddress);
-
-        txService.sendAndWait(
-                "closeElection",
-                () -> electionContract.closeElection()
-        );
-
-        electionEntity.setClosed(true);
-        electionRepo.save(electionEntity);
-
-
-        // provide snapshot dto object for the controller to Call merkle service for loading the merkle tree for this election
-
-        return  new CreateSnapshotRequestDto(
-                deploymentsConfig.deploymentsInfo().getSemaphoreAddress(),
-                electionEntity.getSemaphoreGroupId().toString(),
-                "10",
-                electionEntity.getFirstRegistrationBlockNumber(),
-                electionEntity.getLastRegistrationBlockNumber()
-        );
-    }
-
-    public void closeRegistration(UUID electionId) {
-        Optional<Election> electionOpt = electionRepo.findById(electionId);
-        if (electionOpt.isEmpty()) {
-            throw new IllegalArgumentException("Election not found: " + electionId);
-        }
-        Election electionEntity = electionOpt.get();
-
-        //TODO add registration closing method in Election contract and call it here
-
-
-        electionRepo.save(electionEntity);
+    public CreateSnapshotRequestDto prepareSnapshot(UUID electionId) {
+        Election entity = electionRepo.findById(electionId).orElseThrow(() -> new IllegalArgumentException("Election not found"));
+        if (entity.getRegistrationEndTime() == null || java.time.Instant.now().getEpochSecond() <= entity.getRegistrationEndTime())
+            throw new IllegalArgumentException("Registration is still open");
+        if (!entity.isFirstBlockFetched()) throw new IllegalArgumentException("No confirmed registrations yet");
+        var semaphore = contractLoader.loadSemaphoreContract(deploymentsInfo.getSemaphoreAddress());
+        String depth = viewService.callView("getMerkleTreeDepth", () -> semaphore.getMerkleTreeDepth(BigInteger.valueOf(entity.getSemaphoreGroupId()))).toString();
+        return new CreateSnapshotRequestDto(deploymentsInfo.getSemaphoreAddress(), entity.getSemaphoreGroupId().toString(),
+                depth, entity.getFirstRegistrationBlockNumber(), entity.getLastRegistrationBlockNumber());
     }
 
     public List<ElectionSummaryDto> getAllElections() {
