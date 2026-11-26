@@ -41,7 +41,12 @@ public class ElectionService {
     private final ElectionRepository electionRepo;
     private final CandidateRepository candidateRepository;
 
-
+    //TODO
+    // seems redundant, if the merkle-service will provide the siblings...,
+    // maybe he can also provide semaphoreAddress and groupId
+    // for now, I will use them both
+    // we will keep the fields marked as null, because we can later switch to full use of merkle-service here
+    // it is hard, maybe I can implement a small library to do the work
     public SemaphoreInputsDto getSemaphoreInputs(UUID electionId)  {
 
         String electionAddress = electionRepo.findContractAddressById(electionId)
@@ -169,7 +174,6 @@ public class ElectionService {
         );
 
         electionEntity.setClosed(true);
-        electionEntity.setStatus(ElectionStatus.COMPLETED);
         electionRepo.save(electionEntity);
 
 
@@ -194,7 +198,6 @@ public class ElectionService {
         //TODO add registration closing method in Election contract and call it here
 
 
-        electionEntity.setStatus(ElectionStatus.REGISTRATION_COMPLETED);
         electionRepo.save(electionEntity);
     }
 

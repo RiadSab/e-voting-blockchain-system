@@ -17,9 +17,10 @@ public class ElectionMapper {
         entity.setMetadataHash(request.getMetadataHash());
         entity.setStartTime(request.getStartTime());
         entity.setEndTime(request.getEndTime());
-        entity.setClosed(true);
-        entity.setElectionName(request.getElectionName());
-        entity.setStatus(ElectionStatus.UPCOMING);
+        entity.setClosed(false);
+        entity.setTitle(request.getTitle());
+        entity.setRegistrationStartTime(request.getRegistrationStartTime());
+        entity.setRegistrationEndTime(request.getRegistrationEndTime());
         entity.setTallyPublished(false);
         entity.setContractAddress(contractAddress);
         entity.setSemaphoreGroupId(semaphoreGroupId);
@@ -27,15 +28,26 @@ public class ElectionMapper {
         return entity;
     }
 
+    public static ElectionStatus phase(Election election, long now) {
+        if (election.isTallyPublished() || (election.getEndTime() != null && now > election.getEndTime()))
+            return ElectionStatus.COMPLETED;
+        if (election.getStartTime() != null && now >= election.getStartTime()) return ElectionStatus.ONGOING;
+        if (election.getRegistrationEndTime() != null && now > election.getRegistrationEndTime())
+            return ElectionStatus.REGISTRATION_COMPLETED;
+        if (election.getRegistrationStartTime() != null && now >= election.getRegistrationStartTime())
+            return ElectionStatus.REGISTRATION;
+        return ElectionStatus.UPCOMING;
+    }
+
     public static ElectionSummaryDto toElectionSummaryDto(Election election) {
         return new ElectionSummaryDto(
                 election.getId().toString(),
-                election.getElectionName(),
+                election.getTitle(),
                 election.getContractAddress(),
                 election.getMetadataCid(),
                 election.getStartTime(),
                 election.getEndTime(),
-                election.getStatus(),
+                phase(election, java.time.Instant.now().getEpochSecond()),
                 election.isClosed(),
                 election.isTallyPublished()
         );
@@ -44,13 +56,13 @@ public class ElectionMapper {
     public static ElectionDetailsDto toElectionDetailsDto(Election election) {
         return new ElectionDetailsDto(
                 election.getId().toString(),
-                election.getElectionName(),
+                election.getTitle(),
                 election.getContractAddress(),
                 election.getMetadataCid(),
                 election.getMetadataHash(),
                 election.getStartTime(),
                 election.getEndTime(),
-                election.getStatus(),
+                phase(election, java.time.Instant.now().getEpochSecond()),
                 election.getSemaphoreGroupId() != null ? election.getSemaphoreGroupId().toString() : null,
                 election.isTallyPublished(),
                 election.getCandidates()
