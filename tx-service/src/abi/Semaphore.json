@@ -1,0 +1,72 @@
+[
+  {
+    "type": "error",
+    "name": "LeafAlreadyExists",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LeafCannotBeZero",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LeafDoesNotExist",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LeafGreaterThanSnarkScalarField",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__CallerIsNotTheGroupAdmin",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__CallerIsNotThePendingGroupAdmin",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__GroupDoesNotExist",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__GroupHasNoMembers",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__InvalidProof",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__MerkleTreeDepthIsNotSupported",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__MerkleTreeRootIsExpired",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__MerkleTreeRootIsNotPartOfTheGroup",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Semaphore__YouAreUsingTheSameNullifierTwice",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "WrongSiblingNodes",
+    "inputs": []
+  }
+]

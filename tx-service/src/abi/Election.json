@@ -1,0 +1,147 @@
+[
+  {
+    "type": "function",
+    "name": "electionId",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getFinalTally",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "onTallyVerified",
+    "inputs": [
+      {
+        "name": "tallies",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "proofCid",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "_tallyProofHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "registerVoter",
+    "inputs": [
+      {
+        "name": "identityCommitment",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "semaphoreGroupId",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "submitVote",
+    "inputs": [
+      {
+        "name": "c1x",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "c1y",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "c2x",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "c2y",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "semaProof",
+        "type": "tuple",
+        "internalType": "struct ISemaphore.SemaphoreProof",
+        "components": [
+          {
+            "name": "merkleTreeDepth",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "merkleTreeRoot",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "nullifier",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "message",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "scope",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "points",
+            "type": "uint256[8]",
+            "internalType": "uint256[8]"
+          }
+        ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "error",
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  }
+]
