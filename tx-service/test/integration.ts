@@ -63,6 +63,9 @@ test('Anvil: create, replay, register, anonymous vote, duplicate rejection and t
       }
       assert.fail(`Operation did not settle: ${JSON.stringify(store.get(id))}`);
     };
+    store.accept('unknown-election',{kind:'register',address:verifier,args:['1']});
+    const unknown=await settle('unknown-election');
+    assert.equal(unknown.state,'failed'); assert.equal(unknown.error?.code,'UNKNOWN_ELECTION');
     const now=Number((await client.getBlock()).timestamp);
     const create={ipfsCid:'bafy-test',metadataHash:'0x'+'11'.repeat(32),pkx:'1',pky:'2',registrationStartTime:String(now-1),registrationEndTime:String(now+100),startTime:String(now+200),endTime:String(now+1000),candidatesCount:'2',tallyVerifier:account.address,electionAuthority:account.address};
     const accepted=await post('/internal/elections',create,'election-create-1');

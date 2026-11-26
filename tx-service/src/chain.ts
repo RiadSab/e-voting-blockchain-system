@@ -1,4 +1,4 @@
-import { createPublicClient, createWalletClient, decodeEventLog, encodeFunctionData, getAddress, keccak256, http, BaseError, ContractFunctionRevertedError, type Address, type Hex, type Abi } from 'viem';
+import { createPublicClient, createWalletClient, decodeEventLog, encodeFunctionData, getAddress, keccak256, http, BaseError, ContractFunctionRevertedError, ContractFunctionZeroDataError, AbiDecodingZeroDataError, type Address, type Hex, type Abi } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import electionAbi from './abi/Election.json';
 import factoryAbi from './abi/ElectionFactory.json';
@@ -28,7 +28,10 @@ export function viemChain(config: { rpcUrl: string; chainId: number; factory: Ad
         let id;
         try { id = await read(target, 'electionId'); }
         catch (error) {
-          if (error instanceof BaseError && error.walk(e => e instanceof ContractFunctionRevertedError) instanceof ContractFunctionRevertedError)
+          const invalidContract = error instanceof BaseError ? error.walk(e => e instanceof ContractFunctionRevertedError
+            || e instanceof ContractFunctionZeroDataError || e instanceof AbiDecodingZeroDataError) : undefined;
+          if (invalidContract instanceof ContractFunctionRevertedError || invalidContract instanceof ContractFunctionZeroDataError
+            || invalidContract instanceof AbiDecodingZeroDataError)
             throw new ApiError(400, 'UNKNOWN_ELECTION', 'Invalid election contract');
           throw error;
         }
