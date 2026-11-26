@@ -61,6 +61,9 @@ Commands are saved before dispatch. A signed transaction and its deterministic h
 npm run build
 npm test
 npm run test:integration
+npm run test:bridge # also invokes the Java HTTP client against the live service
 ```
 
 The integration test starts/stops its own Anvil, deploys the real contracts (using the dependency's published Poseidon library bytecode), creates one election, retries creation without duplication, registers fixture members, submits a real Semaphore proof through the anonymous endpoint, rejects a duplicate nullifier and publishes/reads counts. The trusted tally test demonstrates transport, not cryptographic tally correctness.
+
+The bridge check requires Java/Maven and cached Maven dependencies. It creates an additional election through `TxServiceClient`, polls confirmation and verifies that replaying the Java request returns the original transaction.

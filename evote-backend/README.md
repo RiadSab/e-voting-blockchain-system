@@ -29,4 +29,4 @@ Votes are submitted directly by the browser to `POST http://localhost:4002/api/r
 
 ## Checks
 
-`mvn test` starts an isolated H2 application context without Keycloak/RPC dependencies, exercises the HTTP client, transaction recovery, candidate ordering and authorization. It does not modify the development database. `mvn -DskipTests package` builds the application. The real-contract transaction integration test lives in `tx-service` (`npm run test:integration`).
+`mvn test` starts an isolated H2 application context without Keycloak/RPC dependencies, exercises the HTTP client, transaction recovery, candidate ordering and authorization. It does not modify the development database. `mvn -DskipTests package` builds the application. The real-contract transaction integration test lives in `tx-service` (`npm run test:integration`). Run `npm run test:bridge` there to additionally exercise the live Java HTTP client against TypeScript and Anvil; the environment-dependent `LiveTxServiceTest` is skipped during ordinary Maven runs.

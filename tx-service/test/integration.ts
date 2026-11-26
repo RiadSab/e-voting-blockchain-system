@@ -88,6 +88,20 @@ test('Anvil: create, replay, register, anonymous vote, duplicate rejection and t
     const tally=await post(`/internal/elections/${election}/tallies`,{tallies:['1','0'],proofCid:'bafy-proof',proofHash:'0x'+'22'.repeat(32)},'publish-tally-1');
     assert.equal((await settle(tally.operationId)).state,'confirmed');
     assert.deepEqual(await client.readContract({address:election as Address,abi:artifact('Election').abi,functionName:'getFinalTally'}),[1n,0n]);
+    if (process.env.TEST_JAVA_BRIDGE === '1') {
+      const timer=setInterval(()=>void engine.tick(),50);
+      try {
+        const timestamp=Number((await client.getBlock({cacheTime:0})).timestamp);
+        const javaRequest={...create,registrationStartTime:String(timestamp),registrationEndTime:String(timestamp+100),startTime:String(timestamp+200),endTime:String(timestamp+1000)};
+        const java=spawn('mvn',['-o','-q','-Dtest=LiveTxServiceTest','test'],{
+          cwd:'../evote-backend',stdio:'pipe',env:{...process.env,EVOTE_TEST_TX_URL:base,EVOTE_TEST_TX_TOKEN:token,EVOTE_TEST_CREATE_JSON:JSON.stringify(javaRequest)},
+        });
+        let output=''; java.stdout.on('data',d=>output+=d);java.stderr.on('data',d=>output+=d);
+        const exit=await new Promise<number|null>((r,j)=>{java.once('error',j);java.once('exit',r);});
+        assert.equal(exit,0,output);
+        assert.equal(await client.readContract({address:factory,abi:artifact('ElectionFactory').abi,functionName:'electionCount'}),3n);
+      } finally {clearInterval(timer);await engine.tick();}
+    }
   } finally {
     if(app)await new Promise<void>(r=>app!.close(()=>r()));store.close();node.kill('SIGTERM');
     await new Promise<void>(r=>node.once('exit',()=>r()));rmSync(dir,{recursive:true,force:true});

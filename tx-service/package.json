@@ -9,7 +9,8 @@
     "start": "node dist/index.js",
     "build": "tsc",
     "test:integration": "tsx --test test/integration.ts",
-    "abi": "node scripts/export-abis.mjs"
+    "abi": "node scripts/export-abis.mjs",
+    "test:bridge": "TEST_JAVA_BRIDGE=1 npm run test:integration"
   },
   "keywords": [],
   "author": "",
