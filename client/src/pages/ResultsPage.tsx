@@ -62,7 +62,7 @@ function Outcome({ election }: { election: Election }) {
       <Notice>
         {phase === "closed"
           ? "Voting is closed. The tally operator has not published the count yet."
-          : "Nobody can see the count before voting closes."}
+          : "The count is published after voting closes."}
       </Notice>
       {received.data !== undefined && <p className="lead">{ballots(received.data)} received so far.</p>}
       {received.error && <p>The number of ballots could not be read from the chain.</p>}
