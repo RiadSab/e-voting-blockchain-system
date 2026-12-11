@@ -1,0 +1,34 @@
+:root {
+  --font-ui: "Sohne", "Source Sans 3 Variable", "SF Pro Display", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --heading: #061b31;
+  --label: #273951;
+  --body: #50617a;
+  --border: #e5edf5;
+  --border-strong: #c9d6e4;
+  --surface: #ffffff;
+  --surface-soft: #f6f9fc;
+
+  --primary: #533afd;
+  --primary-hover: #4434d4;
+  --primary-soft: #b9b9f9;
+  --primary-wash: rgba(83, 58, 253, 0.06);
+  --brand-dark: #1c1e54;
+  --ruby: #ea2261;
+  --magenta: #f96bee;
+
+  --success: #0b7a33;
+  --success-wash: rgba(21, 190, 83, 0.14);
+  --warning: #85561b;
+  --warning-wash: #fff6e6;
+  --danger: #b42318;
+  --danger-wash: #fff1f0;
+
+  --shadow-sm: rgba(23, 23, 23, 0.06) 0 3px 6px;
+  --shadow-lg: rgba(50, 50, 93, 0.25) 0 30px 45px -30px, rgba(0, 0, 0, 0.1) 0 18px 36px -18px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+}
