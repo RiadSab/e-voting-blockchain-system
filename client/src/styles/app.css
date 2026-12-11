@@ -744,6 +744,16 @@ legend {
   }
 }
 
+@media (max-width: 480px) {
+  .header-inner {
+    column-gap: 0.5rem;
+  }
+
+  .account > span:not(:only-child) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 2s !important;
