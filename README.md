@@ -1,46 +1,53 @@
 # E-Vote
 
-Elections on an EVM chain where ballots are encrypted in the browser and cast without an account. Voters prove they are on the list with Semaphore, and only totals are decrypted.
+E-Vote is a web app for running small elections, such as a student council or an association, where the vote stays private and the count is public.
 
-| Folder | What it is |
+Voters register with an account, then vote without it. Their browser encrypts the ballot and proves they are on the voter list without saying who they are. Ballots are stored on an Ethereum-compatible blockchain, so a recorded ballot cannot be changed or removed, and nobody can vote twice.
+
+## How it works
+
+1. An **admin** adds candidates and publishes the election with its dates.
+2. A **voter** signs in and registers. The browser creates a 12-word passphrase that never leaves it.
+3. When voting opens, the voter picks a candidate and enters the passphrase. No account is used.
+4. After voting closes, the encrypted ballots are added together and only the totals are decrypted.
+
+## What is inside
+
+| Folder | Role |
 |---|---|
-| `client/` | React app for voters, admins and results |
-| `server/` | Spring Boot API: accounts, catalog, registration |
-| `contracts/` | Solidity contracts (Foundry) |
-| `crypto/` | Rust ballot encryption, proofs and offline tally tool |
-| `relayer/` | Sends every transaction, accepts anonymous votes |
-| `merkle/` | Serves the voter list of an election |
-| `infra/` | Docker stack, Keycloak realm, bootstrap script |
+| `client` | Web app for voters and admins (React) |
+| `server` | Accounts, elections and registration (Spring Boot) |
+| `contracts` | Election rules on the blockchain (Solidity) |
+| `crypto` | Ballot encryption, proofs and counting (Rust) |
+| `relayer` | Sends transactions, so voters need no wallet (TypeScript) |
+| `merkle` | Serves the public voter list (TypeScript) |
+| `infra` | Local setup with Docker |
 
 ## Run it locally
 
-You need Docker, Foundry, Node 22.13+, Java 21, Maven, `jq` and Rust (only for the tally tool).
+You need Docker, Foundry, Node 22.13+, Java 21, Maven and `jq`.
 
 ```sh
 git submodule update --init --recursive
 (cd contracts/lib/semaphore && yarn install)
 infra/bootstrap.sh
+(cd server && mvn spring-boot:run)
 ```
 
-Then, in two terminals:
-
-```sh
-cd server && mvn spring-boot:run
-```
+In a second terminal:
 
 ```sh
 cd client && npm install && npm run dev
 ```
 
-Open http://localhost:5173. Test accounts are `admin`, `voter1`, `voter2` and `voter3`, each with its username as password.
+Open http://localhost:5173 and sign in as `admin`, `voter1`, `voter2` or `voter3`. The password is the username.
 
-To publish an election you need a key: `cd crypto && cargo run --features cli --bin tally-cli -- keygen --out key.json`, then paste the printed `x` and `y`. Keep `key.json` offline.
+Publishing an election needs a key. With Rust installed, create one and paste the printed `x` and `y` into the form:
 
-To start over: `cd infra && docker compose down -v`.
+```sh
+cd crypto && cargo run --features cli --bin tally-cli -- keygen --out key.json
+```
 
-## Current limits
+## Status
 
-- The contracts do not check the ballot proofs yet, so a modified client could submit an invalid ballot.
-- The tally is published by a trusted operator, and whoever holds the election key could decrypt single ballots.
-
-Do not use this for a real election.
+This is a learning project, not ready for real elections. The contracts do not check yet that each encrypted ballot is valid, the result is published by a trusted operator, and whoever holds the election key could decrypt a single ballot.
