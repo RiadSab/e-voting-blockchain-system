@@ -1,0 +1,4 @@
+/target
+/pkg
+key*.json
+!vectors/vectors-v1.json

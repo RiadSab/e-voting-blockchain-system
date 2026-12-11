@@ -1,0 +1,42 @@
+[package]
+name = "evote-crypto"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Election cryptography for the e-voting platform: exponential ElGamal on BN254, sigma proofs (0/1 OR-proofs, sum-to-1, decryption correctness), homomorphic tally, frozen wire formats, WASM bindings and an offline tally CLI."
+
+[dependencies]
+ark-bn254 = "0.4"
+ark-ec = "0.4"
+ark-ff = "0.4"
+ark-std = "0.4"
+sha3 = "0.10"
+rand = "0.8"
+rand_chacha = "0.3"
+thiserror = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+
+# feature: wasm
+wasm-bindgen = { version = "0.2", optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+
+# feature: cli
+clap = { version = "4", features = ["derive"], optional = true }
+sha2 = { version = "0.10", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
+[features]
+default = []
+wasm = ["dep:wasm-bindgen", "dep:console_error_panic_hook"]
+cli = ["dep:clap", "dep:sha2"]
+# gates only the gen-vectors binary; generation logic is always compiled
+vectors = []
+
+
+[profile.release]
+opt-level = 3
+lto = true
