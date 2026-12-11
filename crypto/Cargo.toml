@@ -29,6 +29,9 @@ sha2 = { version = "0.10", optional = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.2", features = ["js"] }
 
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [features]
 default = []
 wasm = ["dep:wasm-bindgen", "dep:console_error_panic_hook"]
