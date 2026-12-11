@@ -1,5 +1,5 @@
 import express, { Express } from "express"
-import { ProofReq, SnapshotReq } from "./merkleDto"
+import { MembersReq, ProofReq, SnapshotReq } from "./merkleDto"
 import { MerkleService } from "./service"
 
 export class MerkleController {
@@ -19,6 +19,19 @@ export class MerkleController {
   }
 
   private registerRoutes() {
+    // Public data: the browser takes the whole list, so nobody learns which voter is asking.
+    this.app.get("/api/groups/:semaphoreAddress/:groupId/members", async (req, res) => {
+      res.setHeader("Access-Control-Allow-Origin", "*")
+      const parsed = MembersReq.safeParse(req.params)
+      if (!parsed.success) return res.status(400).json({ error: "Invalid group" })
+      try {
+        return res.json(await this.service.getMembers(parsed.data.semaphoreAddress, parsed.data.groupId))
+      } catch (err: any) {
+        console.error("Reading members failed:", err?.message)
+        return res.status(502).json({ error: "Members could not be read from the chain" })
+      }
+    })
+
     this.app.post("/internal/groups/snapshot", async (req, res) => {
       const parsed = SnapshotReq.safeParse(req.body)
       if (!parsed.success) return res.status(400).json(parsed.error.flatten())

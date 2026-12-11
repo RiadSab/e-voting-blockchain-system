@@ -1,7 +1,6 @@
 import { Group } from "@semaphore-protocol/group"
 import { Snapshot } from "./merkleDto"
 import { SnapshotRepository } from "./repository"
-import { ethers } from "ethers"
 import { provider } from "./config"
 import { iface } from "./config"
 import { CONFIG } from "./config"
@@ -49,49 +48,12 @@ export class MerkleService {
   async createSnapshot(params: CreateSnapshotParams): Promise<CreateSnapshotResult> {
     const { semaphoreAddress, groupId, depth, fromBlock, toBlock } = params
 
-    const topic0 = ethers.id("MemberAdded(uint256,uint256,uint256,uint256)")
-    const topic1 = ethers.zeroPadValue(ethers.toBeHex(BigInt(groupId)), 32)
-
-    const logs = await provider.getLogs({
-      address: semaphoreAddress,
-      topics: [topic0, topic1],
+    const { members, root, group, indexByCommitment } = await this.readGroup(
+      semaphoreAddress,
+      groupId,
       fromBlock,
       toBlock
-    })
-
-    logs.sort((a, b) => {
-      if (a.blockNumber !== b.blockNumber) return a.blockNumber - b.blockNumber
-      return a.index - b.index
-    })
-
-    const members: string[] = []
-    let lastRootFromEvent: string | null = null
-
-    for (const log of logs) {
-      const parsedLog = iface.parseLog(log)
-      if (!parsedLog) continue
-
-      members.push(BigInt(parsedLog.args.identityCommitment).toString())
-      lastRootFromEvent = BigInt(parsedLog.args.merkleTreeRoot).toString()
-    }
-
-    const { group, indexByCommitment } = this.buildGroupFromMembers(members)
-    const computedRoot = group.root.toString()
-
-    if (lastRootFromEvent && computedRoot !== lastRootFromEvent) {
-      const error = new Error(
-        "Merkle root mismatch between local Group(depth) computation and on-chain emitted root."
-      )
-      ;(error as any).details = {
-        computedRoot,
-        chainRoot: lastRootFromEvent,
-        depthProvided: depth,
-        membersCount: members.length
-      }
-      throw error
-    }
-
-    const rootToStore = lastRootFromEvent ?? computedRoot
+    )
 
     const snapshot: Snapshot = {
       chainId: CONFIG.CHAIN_ID,
@@ -99,7 +61,7 @@ export class MerkleService {
       groupId,
       depth,
       snapshotBlock: toBlock,
-      root: rootToStore,
+      root,
       members
     }
 
@@ -112,9 +74,43 @@ export class MerkleService {
 
     return {
       snapshotId: `${snapshot.chainId}:${semaphoreAddress.toLowerCase()}:${groupId}:${toBlock}`,
-      rootHash: rootToStore,
+      rootHash: root,
       membersCount: members.length
     }
+  }
+
+  async getMembers(semaphoreAddress: string, groupId: string) {
+    const { members, root } = await this.readGroup(semaphoreAddress, groupId, 0, "latest")
+    return { root, members }
+  }
+
+  // Members in insertion order, checked against the root the chain emitted.
+  private async readGroup(
+    semaphoreAddress: string,
+    groupId: string,
+    fromBlock: number,
+    toBlock: number | "latest"
+  ) {
+    const logs = await provider.getLogs({
+      address: semaphoreAddress,
+      topics: iface.encodeFilterTopics("MemberAdded", [groupId]),
+      fromBlock,
+      toBlock
+    })
+    logs.sort((a, b) => a.blockNumber - b.blockNumber || a.index - b.index)
+
+    const events = logs.map((log) => iface.parseLog(log)!.args)
+    const members = events.map((args) => BigInt(args.identityCommitment).toString())
+    const { group, indexByCommitment } = this.buildGroupFromMembers(members)
+    const root = group.root.toString()
+
+    const last = events.at(-1)
+    if (last && BigInt(last.merkleTreeRoot).toString() !== root) {
+      const error = new Error("Merkle root mismatch between computed group and on-chain root.")
+      ;(error as any).details = { computedRoot: root, chainRoot: String(last.merkleTreeRoot), membersCount: members.length }
+      throw error
+    }
+    return { members, root, group, indexByCommitment }
   }
 
   async getMerkleProof(
