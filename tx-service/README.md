@@ -2,7 +2,7 @@
 
 Java owns authentication, eligibility, metadata and application persistence. This service owns blockchain signing, ABI encoding, simulation, nonce allocation, broadcasting and receipts. Browser votes go directly to the public relay API.
 
-Requires Node 22.13+ (built-in SQLite), npm, an RPC node, a funded signer and deployed contracts from `evote-foundry`. ABIs are checked in; after contract changes run `forge build --offline` in `evote-foundry`, then `npm run abi` here and review the diff.
+Requires Node 22.13+ (built-in SQLite), npm, an RPC node, a funded signer and deployed contracts from `contracts`. ABIs are checked in; after contract changes run `forge build --offline` in `contracts`, then `npm run abi` here and review the diff.
 
 ## Run locally
 

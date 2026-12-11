@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 for (const name of ['Election', 'ElectionFactory', 'Semaphore']) {
-  const artifact = JSON.parse(readFileSync(new URL(`../../evote-foundry/out/${name}.sol/${name}.json`, import.meta.url)));
+  const artifact = JSON.parse(readFileSync(new URL(`../../contracts/out/${name}.sol/${name}.json`, import.meta.url)));
   const methods = {
     Election: ['submitVote','registerVoter','onTallyVerified','electionId','semaphoreGroupId','getFinalTally'],
     ElectionFactory: ['createElection','getElectionAddress','electoralAuthority','ElectionCreated'],

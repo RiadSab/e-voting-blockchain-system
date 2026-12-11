@@ -30,13 +30,13 @@ test('Anvil: create, replay, register, anonymous vote, duplicate rejection and t
     let ready=false;
     for(let i=0;i<50;i++){try{await client.getChainId();ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}}
     assert.ok(ready,'Anvil did not start');
-    const artifact=(name:string)=>JSON.parse(readFileSync(`../evote-foundry/out/${name}.sol/${name}.json`,'utf8'));
+    const artifact=(name:string)=>JSON.parse(readFileSync(`../contracts/out/${name}.sol/${name}.json`,'utf8'));
     const deploy=async(name:string,args:any[]=[],library?:Address)=>{
       const a=artifact(name); let bytecode=a.bytecode.object as string;
       for(const file of Object.values(a.bytecode.linkReferences) as any[]) for(const refs of Object.values(file) as any[]) for(const ref of refs){
         assert.ok(library); const start=2+ref.start*2; bytecode=bytecode.slice(0,start)+library.slice(2).toLowerCase()+bytecode.slice(start+ref.length*2);
       }
-      if(name==='PoseidonT3') bytecode=createRequire(process.cwd()+'/package.json')('../evote-foundry/lib/semaphore/node_modules/poseidon-solidity/deploy/PoseidonT3.js').bytecode;
+      if(name==='PoseidonT3') bytecode=createRequire(process.cwd()+'/package.json')('../contracts/lib/semaphore/node_modules/poseidon-solidity/deploy/PoseidonT3.js').bytecode;
       const hash=await wallet.deployContract({abi:a.abi,bytecode:bytecode as Hex,args});
       const receipt=await client.waitForTransactionReceipt({hash});assert.equal(receipt.status,'success');return receipt.contractAddress!;
     };
@@ -73,7 +73,7 @@ test('Anvil: create, replay, register, anonymous vote, duplicate rejection and t
     assert.equal((await post('/internal/elections',create,'election-create-1')).txHash,created.txHash);
     const election=created.result!.electionAddress!;
     assert.equal(await client.readContract({address:factory,abi:artifact('ElectionFactory').abi,functionName:'electionCount'}),2n);
-    const fixture=JSON.parse(readFileSync('../evote-foundry/test/fixtures/semaphore-proof.json','utf8'));
+    const fixture=JSON.parse(readFileSync('../contracts/test/fixtures/semaphore-proof.json','utf8'));
     for(const [i,member] of fixture.members.entries()){
       const registered=await post(`/internal/elections/${election}/registrations`,{identityCommitment:String(member)},`register-${i}`);
       assert.equal((await settle(registered.operationId)).state,'confirmed');

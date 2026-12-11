@@ -42,7 +42,7 @@ function parseArgs(argv) {
     // - If the sibling Spring Boot repo exists (../evote-backend), generate directly into its Java source root.
     // - Otherwise fall back to a repo-local folder for portability.
     wrappersDir: (() => {
-      const candidate = path.resolve(process.cwd(), "../evote-backend/src/main/java");
+      const candidate = path.resolve(process.cwd(), "../server/src/main/java");
       if (fs.existsSync(candidate)) return candidate;
       return "generated/web3j";
     })(),
