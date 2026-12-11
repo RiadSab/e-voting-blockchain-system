@@ -33,4 +33,9 @@ external/
 
 /target
 
+# Local notes and archives
+/docs/
+/AGENTS.md
+*.zip
+
 STATE.md
