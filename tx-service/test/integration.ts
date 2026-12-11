@@ -97,7 +97,7 @@ test('Anvil: create, replay, register, anonymous vote, duplicate rejection and t
         const timestamp=Number((await client.getBlock({cacheTime:0})).timestamp);
         const javaRequest={...create,registrationStartTime:String(timestamp),registrationEndTime:String(timestamp+100),startTime:String(timestamp+200),endTime:String(timestamp+1000)};
         const java=spawn('mvn',['-o','-q','-Dtest=LiveTxServiceTest','test'],{
-          cwd:'../evote-backend',stdio:'pipe',env:{...process.env,EVOTE_TEST_TX_URL:base,EVOTE_TEST_TX_TOKEN:token,EVOTE_TEST_CREATE_JSON:JSON.stringify(javaRequest)},
+          cwd:'../server',stdio:'pipe',env:{...process.env,EVOTE_TEST_TX_URL:base,EVOTE_TEST_TX_TOKEN:token,EVOTE_TEST_CREATE_JSON:JSON.stringify(javaRequest)},
         });
         let output=''; java.stdout.on('data',d=>output+=d);java.stderr.on('data',d=>output+=d);
         const exit=await new Promise<number|null>((r,j)=>{java.once('error',j);java.once('exit',r);});

@@ -40,7 +40,7 @@ merkle-service:
     url: http://localhost:4000
 
 contract:
-  deployment-info-path: ${CONTRACT_DEPLOYMENT_INFO_PATH:${user.home}/e-voting-blockchain-system/contracts/deployments/deployments.json}
+  deployment-info-path: ${CONTRACT_DEPLOYMENT_INFO_PATH:../contracts/deployments/deployments.json}
 
 
 GAS_LIMIT: 15000000

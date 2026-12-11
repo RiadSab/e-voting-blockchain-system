@@ -39,7 +39,7 @@ function parseArgs(argv) {
     // IMPORTANT: web3j `-o/--outputDir` must be the *Java source root*.
     // It will create the package folders under it.
     // Convenience default:
-    // - If the sibling Spring Boot repo exists (../evote-backend), generate directly into its Java source root.
+    // - If the sibling Spring Boot repo exists (../server), generate directly into its Java source root.
     // - Otherwise fall back to a repo-local folder for portability.
     wrappersDir: (() => {
       const candidate = path.resolve(process.cwd(), "../server/src/main/java");
