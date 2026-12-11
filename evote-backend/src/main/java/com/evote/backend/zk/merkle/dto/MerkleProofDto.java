@@ -10,6 +10,6 @@ public class MerkleProofDto {
     private Integer[] pathIndices;
 
     private Long leafIndex;
-    private String rootHash;
+    private String root;
     private Long depth;
 }

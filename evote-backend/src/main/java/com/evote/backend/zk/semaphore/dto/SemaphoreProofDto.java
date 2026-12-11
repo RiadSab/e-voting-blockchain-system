@@ -23,7 +23,7 @@ public class SemaphoreProofDto {
     private String nullifier;
 
     @NotBlank
-    private String scope; // eleeeection id
+    private String scope; // election id
 
     @NotBlank
     private String merkleTreeRoot;
