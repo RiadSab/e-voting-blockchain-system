@@ -1,6 +1,6 @@
 package com.evote.backend.blockchain.remote;
 
-import com.evote.backend.election.dto.ElectionCreateRequest;
+import com.evote.backend.election.dto.ElectionDraft;
 import com.evote.backend.election.mapper.ElectionMapper;
 import com.evote.backend.election.repository.ElectionRepository;
 import com.evote.backend.candidate.repository.CandidateRepository;
@@ -11,7 +11,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.client.RestClientResponseException;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
-import java.math.BigInteger;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,21 +72,17 @@ public class TransactionCoordinator {
         operations.saveAndFlush(op);
     }
     private void applyConfirmed(ChainOperation op, TxOperation remote) {
-        if ("create".equals(op.getKind()) && !elections.existsById(op.getResourceId())) {
-            var request = json.readValue(op.getContextJson(), ElectionCreateRequest.class);
-            var result = remote.result();
-            var entity = ElectionMapper.toElectionEntity(request, Long.valueOf(result.get("semaphoreGroupId")),
-                    result.get("electionAddress"), new BigInteger(result.get("electionId")));
-            entity.setId(op.getResourceId());
-            elections.saveAndFlush(entity);
-            // A retry repairs candidate links if the process stopped after saving the election.
-        }
-        if ("create".equals(op.getKind())) {
-            var request = json.readValue(op.getContextJson(), ElectionCreateRequest.class);
-            for (int slot = 0; slot < request.getCandidateIds().size(); slot++) {
-                var candidate = candidates.findById(request.getCandidateIds().get(slot)).orElseThrow();
-                candidate.setElectionId(op.getResourceId()); candidate.setSlotIndex(slot); candidates.saveAndFlush(candidate);
-            }
+        if (!"create".equals(op.getKind())) return;
+        var draft = json.readValue(op.getContextJson(), ElectionDraft.class);
+        if (!elections.existsById(op.getResourceId()))
+            elections.saveAndFlush(ElectionMapper.toEntity(op.getResourceId(), draft, remote.result()));
+        // Runs on every retry, so a crash after saving the election still links its candidates.
+        var ids = draft.request().candidateIds();
+        for (int slot = 0; slot < ids.size(); slot++) {
+            var candidate = candidates.findById(ids.get(slot)).orElseThrow();
+            candidate.setElectionId(op.getResourceId());
+            candidate.setSlotIndex(slot);
+            candidates.saveAndFlush(candidate);
         }
     }
 }

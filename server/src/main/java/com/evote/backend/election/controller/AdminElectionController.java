@@ -13,6 +13,6 @@ public class AdminElectionController {
     private final ElectionService elections;
     @PostMapping public ResponseEntity<OperationStatus> create(@RequestHeader("Idempotency-Key") UUID key,
             @Valid @RequestBody ElectionCreateRequest request) {
-        return ResponseEntity.accepted().body(elections.createElection(request,key));
+        return ResponseEntity.accepted().body(elections.create(request, key));
     }
 }

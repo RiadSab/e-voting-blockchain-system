@@ -41,6 +41,9 @@ logging:
 web3j:
   client-address: ${RPC_URL:http://localhost:8545}
 
+ipfs:
+  api-url: ${IPFS_API_URL:http://localhost:5001}
+
 client:
   origins: ${CLIENT_ORIGINS:http://localhost:5173,http://localhost:5174}
 

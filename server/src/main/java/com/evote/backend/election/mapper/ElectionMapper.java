@@ -1,27 +1,34 @@
 package com.evote.backend.election.mapper;
 
-import com.evote.backend.election.dto.ElectionCreateRequest;
 import com.evote.backend.candidate.dto.CandidateView;
+import com.evote.backend.election.dto.ElectionDraft;
 import com.evote.backend.election.dto.ElectionView;
 import com.evote.backend.election.entity.Election;
 
 import java.math.BigInteger;
+import java.util.Map;
+import java.util.UUID;
 
-public class ElectionMapper {
-    public static Election toElectionEntity(ElectionCreateRequest request, Long semaphoreGroupId, String contractAddress, BigInteger electionIdOnChain) {
-        Election entity = new Election();
-        entity.setMetadataCid(request.getIpfsCid());
-        entity.setMetadataHash(request.getMetadataHash());
-        entity.setPublicKeyX(request.getPkx());
-        entity.setPublicKeyY(request.getPky());
-        entity.setStartTime(request.getStartTime());
-        entity.setEndTime(request.getEndTime());
-        entity.setTitle(request.getTitle());
-        entity.setRegistrationStartTime(request.getRegistrationStartTime());
-        entity.setRegistrationEndTime(request.getRegistrationEndTime());
-        entity.setContractAddress(contractAddress);
-        entity.setSemaphoreGroupId(semaphoreGroupId);
-        entity.setElectionIdOnChain(electionIdOnChain.toString());
+public final class ElectionMapper {
+    private ElectionMapper() {}
+
+    public static Election toEntity(UUID id, ElectionDraft draft, Map<String, String> chainResult) {
+        var request = draft.request();
+        var entity = new Election();
+        entity.setId(id);
+        entity.setTitle(request.title());
+        entity.setDescription(request.description());
+        entity.setPublicKeyX(request.publicKeyX());
+        entity.setPublicKeyY(request.publicKeyY());
+        entity.setRegistrationStartTime(request.registrationStart());
+        entity.setRegistrationEndTime(request.registrationEnd());
+        entity.setStartTime(request.votingStart());
+        entity.setEndTime(request.votingEnd());
+        entity.setMetadataCid(draft.metadata().cid());
+        entity.setMetadataHash(draft.metadata().hash());
+        entity.setContractAddress(chainResult.get("electionAddress"));
+        entity.setElectionIdOnChain(chainResult.get("electionId"));
+        entity.setSemaphoreGroupId(Long.valueOf(chainResult.get("semaphoreGroupId")));
         return entity;
     }
 

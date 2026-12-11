@@ -58,21 +58,20 @@ class EvoteBackendApplicationTests {
     @Test void resumesAcceptedOperationAndAppliesConfirmedCreationOnce() {
         var candidate1=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
         var candidate2=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
-        var request=new com.evote.backend.election.dto.ElectionCreateRequest();
-        request.setTitle("Test"); request.setCandidateIds(java.util.List.of(candidate2.getId(),candidate1.getId()));
-        request.setPkx("1"); request.setPky("2"); request.setRegistrationStartTime(10L); request.setRegistrationEndTime(20L);
-        request.setStartTime(30L); request.setEndTime(40L);
+        var request=new com.evote.backend.election.dto.ElectionCreateRequest("Test","","0x1","0x2",10L,20L,30L,40L,
+                java.util.List.of(candidate2.getId(),candidate1.getId()));
+        var draft=new com.evote.backend.election.dto.ElectionDraft(request,new com.evote.backend.election.metadata.PinnedMetadata("cid","0xhash"));
         var id=java.util.UUID.randomUUID(); var body=java.util.Map.of("pkx","1");
-        assertEquals("queued", transactions.submit(id,"create",id,"/internal/elections",body,request).state());
+        assertEquals("queued", transactions.submit(id,"create",id,"/internal/elections",body,draft).state());
         assertTrue(operations.findById(id).isPresent());
-        assertEquals("submitted", transactions.submit(id,"create",id,"/internal/elections",body,request).state());
+        assertEquals("submitted", transactions.submit(id,"create",id,"/internal/elections",body,draft).state());
         assertEquals("confirmed",transactions.status(id).state());
         assertEquals("confirmed",transactions.status(id).state());
         assertEquals("Test",elections.findById(id).orElseThrow().getTitle());
         assertEquals(0,candidates.findById(candidate2.getId()).orElseThrow().getSlotIndex());
         assertEquals(1,candidates.findById(candidate1.getId()).orElseThrow().getSlotIndex());
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> transactions.submit(id,"create",id,"/internal/elections",java.util.Map.of("pkx","2"),request));
+                () -> transactions.submit(id,"create",id,"/internal/elections",java.util.Map.of("pkx","2"),draft));
     }
     private int status(String path, String token) throws Exception {
         var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:"+port+path));

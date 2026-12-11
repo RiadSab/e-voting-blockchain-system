@@ -1,51 +1,24 @@
 package com.evote.backend.election.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
-import lombok.Data;
-
+import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.UUID;
 
-@Data
-public class ElectionCreateRequest {
+// Candidate order becomes ballot slot order. Times are Unix seconds.
+public record ElectionCreateRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotNull @Size(max = 2000) String description,
+        @NotNull @Pattern(regexp = "0x[0-9a-fA-F]{1,64}") String publicKeyX,
+        @NotNull @Pattern(regexp = "0x[0-9a-fA-F]{1,64}") String publicKeyY,
+        @NotNull @Positive Long registrationStart,
+        @NotNull @Positive Long registrationEnd,
+        @NotNull @Positive Long votingStart,
+        @NotNull @Positive Long votingEnd,
+        @NotNull @Size(min = 2, max = 32) List<@NotNull UUID> candidateIds) {
 
-    @NotBlank
-    private String title;
-
-    @NotBlank
-    private String ipfsCid;
-
-
-    @NotBlank
-    private String metadataHash;
-
-    @NotBlank
-    private String pkx;
-
-    @NotBlank
-    private String pky;
-
-    @NotNull @Positive
-    private Long registrationStartTime;
-    @NotNull @Positive
-    private Long registrationEndTime;
-
-    @NotNull @Positive
-    private Long startTime;
-
-    @NotNull @Positive
-    private Long endTime;
-
-    @NotBlank
-    private String electoralAuthority;
-
-    private String tallyVerifier; // we can use the authority as default tally verifier
-
-    @NotNull @Size(min = 2, max = 32)
-    private List<@NotNull UUID> candidateIds;
-    // Semaphore address: passed by the Factory
-    // Semaphore groupId: created internally by Factory using Semaphore interface
+    @AssertTrue(message = "Dates must be in order: registration, then voting")
+    public boolean isScheduleOrdered() {
+        if (registrationStart == null || registrationEnd == null || votingStart == null || votingEnd == null) return true;
+        return registrationStart < registrationEnd && registrationEnd <= votingStart && votingStart < votingEnd;
+    }
 }
