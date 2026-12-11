@@ -36,6 +36,15 @@ cli = ["dep:clap", "dep:sha2"]
 # gates only the gen-vectors binary; generation logic is always compiled
 vectors = []
 
+[[bin]]
+name = "tally-cli"
+path = "src/bin/tally_cli.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "gen-vectors"
+path = "src/bin/gen_vectors.rs"
+required-features = ["vectors"]
 
 [profile.release]
 opt-level = 3
