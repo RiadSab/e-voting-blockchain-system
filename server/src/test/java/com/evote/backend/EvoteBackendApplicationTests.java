@@ -88,6 +88,16 @@ class EvoteBackendApplicationTests {
         assertEquals(403,status("/api/voter/elections/"+missing+"/registration","admin"));
         assertEquals(404,status("/api/voter/elections/"+missing+"/registration","voter"));
     }
+    @Test void onlyTheClientOriginMayReadFromABrowser() throws Exception {
+        assertEquals("http://localhost:5173",allowedOrigin("http://localhost:5173"));
+        assertNull(allowedOrigin("http://evil.test"));
+    }
+    private String allowedOrigin(String origin) throws Exception {
+        var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:"+port+"/api/public/elections"))
+                .header("Origin",origin).build();
+        return java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.discarding())
+                .headers().firstValue("Access-Control-Allow-Origin").orElse(null);
+    }
     @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsBlocked() throws Exception {
         var http=java.net.http.HttpClient.newHttpClient();
         String base="http://127.0.0.1:"+port;

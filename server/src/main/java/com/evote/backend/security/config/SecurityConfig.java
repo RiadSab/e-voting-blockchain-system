@@ -25,7 +25,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy( SessionCreationPolicy.STATELESS))
-            .cors(cors -> {}) // spring security will search for a CorsConfigurationSource bean, and apply it before authentication filters
+            .cors(cors -> {}) // finds the bean below by its exact name
                 .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -39,7 +39,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource configurationSource(@Value("${client.origins}") List<String> origins) {
+    CorsConfigurationSource corsConfigurationSource(@Value("${client.origins}") List<String> origins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Idempotency-Key"));
         config.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
