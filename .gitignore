@@ -18,7 +18,6 @@ evote-contract/deployment-info.json
 .idea/
 .vscode/
 
-WORKFLOW.md
 relayer/vault/token.env
 relayer/vault/secrets/
 relayer/vault/role-id
@@ -33,9 +32,8 @@ external/
 
 /target
 
-# Local notes and archives
+# Local notes and archives: only the root README is shared
+*.md
+!/README.md
 /docs/
-/AGENTS.md
 *.zip
-
-STATE.md
