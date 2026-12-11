@@ -17,7 +17,7 @@ const election = {
   ...{ chainId: "31337", onChainId: "1", publicKeyX: pk.x, publicKeyY: pk.y },
   contractAddress: "0x1111111111111111111111111111111111111111",
   candidates: [{}, {}, {}],
-} as Election;
+} as unknown as Election;
 
 const membershipOf = (members: string[]) => ({ members, root: new Group(members.map(BigInt)).root.toString() });
 
