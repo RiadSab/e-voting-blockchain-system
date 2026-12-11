@@ -44,6 +44,14 @@ test("explains a second vote", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/already cast/);
 });
 
+test("keeps the choice and the words after a failed attempt", async () => {
+  vi.mocked(prepareVote).mockRejectedValue(new Error("Not registered"));
+  await castBallot();
+  await screen.findByText("Not registered");
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/passphrase/).value).toBe(PASSPHRASE);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: /Bilal/ }).checked).toBe(true);
+});
+
 test("asks for all the words before doing anything", async () => {
   await castBallot("only three words");
   expect(screen.getByRole("alert").textContent).toMatch(/all 12 words/);

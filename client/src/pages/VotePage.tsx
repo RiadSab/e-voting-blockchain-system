@@ -77,8 +77,7 @@ function Ballot({ election }: { election: Election }) {
   const [txHash, setTxHash] = useState("");
 
   if (txHash) return <Receipt election={election} txHash={txHash} />;
-  if (step) return <Progress current={step} />;
-  if (phaseAt(election, now) !== "voting")
+  if (!step && phaseAt(election, now) !== "voting")
     return <Notice tone="warning">Voting is not open. {nextChange(election, now)}.</Notice>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -100,31 +99,35 @@ function Ballot({ election }: { election: Election }) {
     }
   }
 
+  // The form stays mounted so a failed attempt keeps what was typed.
   return (
-    <form className="form" onSubmit={submit}>
-      <fieldset>
-        <legend>Choose one candidate</legend>
-        {election.candidates.map((candidate, slot) => (
-          <label className="choice" key={candidate.id}>
-            <input type="radio" name="slot" value={slot} required />
-            <span>
-              {candidate.firstName} {candidate.lastName}
-              {candidate.partyName && <span>{candidate.partyName}</span>}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="field">
-        <label htmlFor="passphrase">Your 12-word passphrase</label>
-        <textarea id="passphrase" name="passphrase" rows={3} autoComplete="off" autoCapitalize="none" spellCheck={false} required />
-        <small>From your registration. It stays in this browser.</small>
-      </div>
-      {error && <Notice tone="danger">{error}</Notice>}
-      <div className="stack">
-        <button className="button">Cast ballot</button>
-        <small>You cannot change your vote afterwards.</small>
-      </div>
-    </form>
+    <>
+      {step && <Progress current={step} />}
+      <form className="form" onSubmit={submit} hidden={Boolean(step)}>
+        <fieldset>
+          <legend>Choose one candidate</legend>
+          {election.candidates.map((candidate, slot) => (
+            <label className="choice" key={candidate.id}>
+              <input type="radio" name="slot" value={slot} required />
+              <span>
+                {candidate.firstName} {candidate.lastName}
+                {candidate.partyName && <span>{candidate.partyName}</span>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="field">
+          <label htmlFor="passphrase">Your 12-word passphrase</label>
+          <textarea id="passphrase" name="passphrase" rows={3} autoComplete="off" autoCapitalize="none" spellCheck={false} required />
+          <small>From your registration. It stays in this browser.</small>
+        </div>
+        {error && <Notice tone="danger">{error}</Notice>}
+        <div className="stack">
+          <button className="button">Cast ballot</button>
+          <small>You cannot change your vote afterwards.</small>
+        </div>
+      </form>
+    </>
   );
 }
 
