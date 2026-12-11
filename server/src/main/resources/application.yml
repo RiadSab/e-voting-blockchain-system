@@ -41,8 +41,8 @@ logging:
 web3j:
   client-address: ${RPC_URL:http://localhost:8545}
 
-merkle-service:
-    url: http://localhost:4000
+client:
+  origins: ${CLIENT_ORIGINS:http://localhost:5173,http://localhost:5174}
 
 contract:
   deployment-info-path: ${CONTRACT_DEPLOYMENT_INFO_PATH:../contracts/deployments/deployments.json}

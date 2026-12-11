@@ -2,6 +2,7 @@ package com.evote.backend.election.entity;
 
 import com.evote.backend.candidate.entity.Candidate;
 import com.evote.backend.shared.base.BaseEntityUuid;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.JoinColumn;
@@ -20,7 +21,9 @@ import java.util.List;
 public class Election extends BaseEntityUuid {
 
     private String title;
-    private String electionIdOnChain; //todo: find out if we need this field
+    @Column(columnDefinition = "text")
+    private String description;
+    private String electionIdOnChain;
     private String contractAddress;
     private String metadataCid;
     private String metadataHash;
@@ -32,16 +35,8 @@ public class Election extends BaseEntityUuid {
     private Long startTime;
     private Long endTime;
 
-    private boolean closed = false;
-    private boolean tallyPublished = false;
     @jakarta.persistence.OrderBy("slotIndex ASC")
     @OneToMany
     @JoinColumn(name = "election_id", insertable = false, updatable = false)
     private List<Candidate> candidates = new java.util.ArrayList<>();
-
-    private boolean firstBlockFetched;
-    private String firstRegistrationBlockNumber;
-    private String lastRegistrationBlockNumber;
-    private String rootHash;
-    private Long totalVoterCount;
 }

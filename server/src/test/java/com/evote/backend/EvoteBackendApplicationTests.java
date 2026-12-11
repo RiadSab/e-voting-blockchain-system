@@ -74,7 +74,22 @@ class EvoteBackendApplicationTests {
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> transactions.submit(id,"create",id,"/internal/elections",java.util.Map.of("pkx","2"),request));
     }
-    @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsRemoved() throws Exception {
+    private int status(String path, String token) throws Exception {
+        var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:"+port+path));
+        if (token!=null) request.header("Authorization","Bearer "+token);
+        return java.net.http.HttpClient.newHttpClient().send(request.build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+    @Test void catalogIsPublicAndOtherRoutesFollowRoles() throws Exception {
+        var missing=java.util.UUID.randomUUID();
+        assertEquals(200,status("/api/public/elections",null));
+        assertEquals(404,status("/api/public/elections/"+missing,null));
+        assertEquals(401,status("/api/admin/candidates",null));
+        assertEquals(403,status("/api/admin/candidates","voter"));
+        assertEquals(200,status("/api/admin/candidates","admin"));
+        assertEquals(403,status("/api/voter/elections/"+missing+"/registration","admin"));
+        assertEquals(404,status("/api/voter/elections/"+missing+"/registration","voter"));
+    }
+    @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsBlocked() throws Exception {
         var http=java.net.http.HttpClient.newHttpClient();
         String base="http://127.0.0.1:"+port;
         var builder=java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+"/api/admin/elections"))
@@ -86,7 +101,7 @@ class EvoteBackendApplicationTests {
         var vote=java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+"/api/elections/"+java.util.UUID.randomUUID()+"/votes"))
                 .header("Authorization","Bearer voter").header("Content-Type","application/json")
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}"));
-        assertEquals(404,http.send(vote.build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(403,http.send(vote.build(),java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode());
     }
 
 }

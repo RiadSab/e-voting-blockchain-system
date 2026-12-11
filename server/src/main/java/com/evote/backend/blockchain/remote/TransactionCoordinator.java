@@ -89,12 +89,5 @@ public class TransactionCoordinator {
                 candidate.setElectionId(op.getResourceId()); candidate.setSlotIndex(slot); candidates.saveAndFlush(candidate);
             }
         }
-        if ("register".equals(op.getKind())) {
-            var election = elections.findById(op.getResourceId()).orElseThrow();
-            if (!election.isFirstBlockFetched()) {
-                election.setFirstRegistrationBlockNumber(remote.blockNumber()); election.setFirstBlockFetched(true);
-            }
-            election.setLastRegistrationBlockNumber(remote.blockNumber()); elections.saveAndFlush(election);
-        }
     }
 }
