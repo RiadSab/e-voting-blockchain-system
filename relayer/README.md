@@ -1,4 +1,4 @@
-# Transaction service
+# Relayer
 
 Java owns authentication, eligibility, metadata and application persistence. This service owns blockchain signing, ABI encoding, simulation, nonce allocation, broadcasting and receipts. Browser votes go directly to the public relay API.
 
@@ -6,7 +6,7 @@ Requires Node 22.13+ (built-in SQLite), npm, an RPC node, a funded signer and de
 
 ## Run locally
 
-Copy `.env.example` to `.env` and fill in the factory address, local authority signing key and a random shared service token. The signer must equal the factory's `electoralAuthority`; new elections must also use this signer as `electionAuthority` while the existing contracts require `onlyAuthority`. Use the same `TX_SERVICE_TOKEN` in Java. Never put the election **decryption** key in either service.
+`infra/bootstrap.sh` builds and starts it on port 4002 with the right factory address, key and token. To run it by hand, copy `.env.example` to `.env`, fill it in, then:
 
 ```sh
 npm ci
@@ -14,7 +14,7 @@ npm run build
 node --env-file=.env dist/index.js
 ```
 
-Default port is 4002 (Kubo already occupies 4001). Java defaults to `TX_SERVICE_URL=http://localhost:4002`; run it with `TX_SERVICE_TOKEN` set and no signing key. Both services must select the same RPC chain and factory deployment. Java accepts the chain-keyed `deployments.json` produced by Foundry.
+The signing account must be the factory's `electoralAuthority`. Never put the election **decryption** key here.
 
 Run one transaction-service instance per signing account and database. Keep the SQLite database and its WAL on durable local storage. The process lock rejects a second instance using the same database; replicas using different database paths must not share a signer. The checked-in Dockerfile runs as a non-root user; mount a writable persistent volume at `/app/data` and supply the environment variables. No Vault dependency is required for this local setup.
 
@@ -51,7 +51,7 @@ The browser must encrypt the ballot and generate the real Semaphore proof before
 
 Poll `GET /api/relay/votes/{operationId}` until confirmed or failed. This route only exposes vote operations; it cannot retrieve admin operations. CORS allows configured SPA origins; requests omit credentials. The relay keeps short-lived in-memory rate-limit counters, with no request/access/IP/nullifier logging. Durable records contain public ballot data and signed chain transactions, not voter accounts. Network operators may still correlate traffic.
 
-The current contracts do **not** verify the Rust OR/sum ballot proofs or decryption proofs on chain and still restrict voting to the authority. This service connects the existing local-demo contracts; the planned permissionless verifier redesign remains separate. Browser proof generation and the prototype voting page are not implemented by this server package.
+The current contracts do **not** verify the Rust OR/sum ballot proofs or decryption proofs on chain and still restrict voting to the authority. This service connects the existing local-demo contracts; the planned permissionless verifier redesign remains separate.
 
 ## Recovery and checks
 
