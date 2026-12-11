@@ -19,11 +19,11 @@ evote-contract/deployment-info.json
 .vscode/
 
 WORKFLOW.md
-tx-service/vault/token.env
-tx-service/vault/secrets/
-tx-service/vault/role-id
-tx-service/vault/secret-id
-tx-service/vault/secrets/tx-service.env
+relayer/vault/token.env
+relayer/vault/secrets/
+relayer/vault/role-id
+relayer/vault/secret-id
+relayer/vault/secrets/tx-service.env
 *.env
 
 

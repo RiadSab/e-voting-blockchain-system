@@ -4,7 +4,7 @@ The Java server owns authentication, election metadata, candidate records and vo
 
 ## Configuration and startup
 
-Start the existing Postgres and Keycloak dependencies, a local Anvil, and `tx-service` (see `../tx-service/README.md`). Set:
+Start the existing Postgres and Keycloak dependencies, a local Anvil, and `relayer` (see `../relayer/README.md`). Set:
 
 - `TX_SERVICE_TOKEN`: the same random token (32+ characters) as the transaction service.
 - `TX_SERVICE_URL`: defaults to `http://localhost:4002`.
@@ -29,4 +29,4 @@ Votes are submitted directly by the browser to `POST http://localhost:4002/api/r
 
 ## Checks
 
-`mvn test` starts an isolated H2 application context without Keycloak/RPC dependencies, exercises the HTTP client, transaction recovery, candidate ordering and authorization. It does not modify the development database. `mvn -DskipTests package` builds the application. The real-contract transaction integration test lives in `tx-service` (`npm run test:integration`). Run `npm run test:bridge` there to additionally exercise the live Java HTTP client against TypeScript and Anvil; the environment-dependent `LiveTxServiceTest` is skipped during ordinary Maven runs.
+`mvn test` starts an isolated H2 application context without Keycloak/RPC dependencies, exercises the HTTP client, transaction recovery, candidate ordering and authorization. It does not modify the development database. `mvn -DskipTests package` builds the application. The real-contract transaction integration test lives in `relayer` (`npm run test:integration`). Run `npm run test:bridge` there to additionally exercise the live Java HTTP client against TypeScript and Anvil; the environment-dependent `LiveTxServiceTest` is skipped during ordinary Maven runs.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-BASE_DIR="/home/riad/e-voting-blockchain-system/tx-service/vault"
+BASE_DIR="/home/riad/e-voting-blockchain-system/relayer/vault"
 
 echo "[+] Cleaning Vault Agent generated artifacts"
 

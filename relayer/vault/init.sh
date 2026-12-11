@@ -20,12 +20,12 @@ vault write auth/approle/role/tx-service \
 echo "[+] Generating role-id"
 vault read -field=role_id \
   auth/approle/role/tx-service/role-id \
-  >/home/riad/e-voting-blockchain-system/tx-service/vault/role-id
+  >/home/riad/e-voting-blockchain-system/relayer/vault/role-id
 
 echo "[+] Generating secret-id"
 vault write -f -field=secret_id \
   auth/approle/role/tx-service/secret-id \
-  >/home/riad/e-voting-blockchain-system/tx-service/vault/secret-id
+  >/home/riad/e-voting-blockchain-system/relayer/vault/secret-id
 
 echo "[+] Seeding secrets"
 vault kv put secret/tx-service/config \
@@ -33,6 +33,6 @@ vault kv put secret/tx-service/config \
   rpc_url="http://localhost:8545" \
   safe_tx_service_url="http://localhost:8000"
 
-vault agent -config=/home/riad/e-voting-blockchain-system/tx-service/vault/vault-agent.hcl
+vault agent -config=/home/riad/e-voting-blockchain-system/relayer/vault/vault-agent.hcl
 
 vault audit enable file file_path=/opt/vault/logs/audit.log
