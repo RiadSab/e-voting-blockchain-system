@@ -1,128 +1,118 @@
+name: evote
+
 services:
-
-  vault:
-    image: hashicorp/vault:latest
-    container_name: vault
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    user: root
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--block-time", "2", "--state", "/data/state.json", "--silent"]
     ports:
-      - "8200:8200"
-    environment:
-      VAULT_DEV_ROOT_TOKEN_ID: root
-      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
-    cap_add:
-      - IPC_LOCK
+      - "127.0.0.1:8545:8545"
     volumes:
-      - ./vault/policies:/vault/policies
-    networks:
-      - evote-net
+      - chain_data:/data
+    healthcheck:
+      test: ["CMD", "cast", "chain-id"]
+      interval: 2s
+      retries: 30
 
-  ipfs-node:
-    image: ipfs/kubo
-    container_name: ipfs-node
-    restart: unless-stopped
+  app-db:
+    image: postgres:16
     environment:
-       IPFS_PROFILE: server
+      POSTGRES_DB: evote
+      POSTGRES_USER: evote
+      POSTGRES_PASSWORD: evote123
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
-      - ${IPFS_STAGING}:/export
+      - app_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evote -d evote"]
+      interval: 2s
+      retries: 30
+
+  ipfs:
+    image: ipfs/kubo:latest
+    environment:
+      IPFS_PROFILE: server
+    volumes:
+      - ${IPFS_STAGING:-/tmp/evote-ipfs}:/export
       - ipfs_data:/data/ipfs
     ports:
       - "4001:4001"
       - "4001:4001/udp"
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:5001:5001"
-    networks:
-      - evote-net
 
-
-  app-db:
-    image: postgres:16
-    container_name: evote-app-db
-    environment:
-      POSTGRES_DB: evote
-      POSTGRES_USER: evote
-      POSTGRES_PASSWORD: evote123
-    ports:
-      - "5432:5432"
-    volumes:
-      - app_db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U evote -d evote"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    networks:
-      - evote-net
-
-
-
-  merkle-service:
-    build: ../merkle-service
-    container_name: merkle-service
-    restart: always
-    environment:
-      - CHAIN_ID=31337
-      - PORT=4000
-      - RPC_URL=http://host.docker.internal/8545
-      - DATABASE_URL=postgresql://evote:evote123@app-db:5432/evote
-    ports:
-      - "4000:4000"
-    depends_on:
-      app-db:
-        condition: service_healthy
-    networks:
-      - evote-net
-
-
+  # No database: the realm is imported on every fresh start.
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
-    container_name: keycloak
-    command: start-dev
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak 
-      KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: evote123
-      KC_HOSTNAME: localhost
-      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8082
+      KC_HEALTH_ENABLED: "true"
     ports:
-      - "8082:8080"
-    depends_on:
-      keycloak-db:
-        condition: service_healthy
+      - "127.0.0.1:8082:8080"
     volumes:
-      - ./themes:/opt/keycloak/themes
-      - ./providers:/opt/keycloak/providers
-    networks:
-      - evote-net
-
-
-  keycloak-db:
-    image: postgres:16
-    container_name: keycloak-db
-    environment:
-      POSTGRES_DB: keycloak
-      POSTGRES_USER: keycloak
-      POSTGRES_PASSWORD: evote123
-    ports:
-      - "5433:5432"
-    volumes:
-      - keycloak_db_data:/var/lib/postgresql/data
+      - ./keycloak:/opt/keycloak/data/import:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    networks:
-      - evote-net
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      retries: 60
+
+  merkle:
+    build: ../merkle
+    environment:
+      CHAIN_ID: 31337
+      PORT: 4000
+      RPC_URL: http://anvil:8545
+      DATABASE_URL: postgresql://evote:evote123@app-db:5432/evote
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      anvil:
+        condition: service_healthy
+      app-db:
+        condition: service_healthy
+
+  relayer:
+    build: ../relayer
+    environment:
+      CHAIN_ID: 31337
+      RPC_URL: http://anvil:8545
+      CORS_ORIGINS: ${CLIENT_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      TX_SERVICE_TOKEN: ${TX_SERVICE_TOKEN:-}
+    # Signing key and factory address, written by bootstrap.sh.
+    env_file:
+      - path: relayer.env
+        required: false
+    ports:
+      - "127.0.0.1:4002:4002"
+    volumes:
+      - relayer_data:/app/data
+    depends_on:
+      anvil:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4002/healthz').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 2s
+      retries: 30
+
+  vault:
+    image: hashicorp/vault:latest
+    profiles: ["vault"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: root
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ../vault/policies:/vault/policies
 
 volumes:
   app_db_data:
-  keycloak_db_data:
+  chain_data:
   ipfs_data:
-
-networks:
-  evote-net:
-    external: true
-
+  relayer_data:
