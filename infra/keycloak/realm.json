@@ -1,0 +1,114 @@
+{
+  "realm": "e-vote-app",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN"
+      },
+      {
+        "name": "VOTER"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "evote-client",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:5174/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:5174"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@evote.test",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "username": "voter1",
+      "enabled": true,
+      "email": "voter1@evote.test",
+      "emailVerified": true,
+      "firstName": "Voter1",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "voter1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "VOTER"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "username": "voter2",
+      "enabled": true,
+      "email": "voter2@evote.test",
+      "emailVerified": true,
+      "firstName": "Voter2",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "voter2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "VOTER"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "username": "voter3",
+      "enabled": true,
+      "email": "voter3@evote.test",
+      "emailVerified": true,
+      "firstName": "Voter3",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "voter3",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "VOTER"
+      ]
+    }
+  ]
+}
