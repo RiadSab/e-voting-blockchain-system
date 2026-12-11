@@ -1,4 +1,9 @@
+server:
+  port: ${SERVER_PORT:8083}
+
 spring:
+  config:
+    import: optional:file:../infra/.env[.properties]
   main:
     web-application-type: servlet
   application:
