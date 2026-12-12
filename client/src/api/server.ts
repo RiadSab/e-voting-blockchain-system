@@ -38,11 +38,21 @@ export const createElection = (election: NewElection, idempotencyKey: string) =>
   post<Operation>("/api/admin/elections", election, { "Idempotency-Key": idempotencyKey });
 export const getTransaction = (id: string) => get<Operation>(`/api/admin/transactions/${id}`);
 
+// What the card's chip gives: holder data signed by the issuing authority.
+export interface IdCard {
+  format: string;
+  dg1: string;
+  signature: string;
+}
+
 const registration = (electionId: string) => `/api/voter/elections/${electionId}/registration`;
 
-// Only the commitment is sent. The passphrase stays in the browser.
-export const register = (electionId: string, identityCommitment: string) =>
-  post<Operation>(registration(electionId), { identityCommitment });
+export const checkCard = (electionId: string, card: IdCard) =>
+  post<{ givenNames: string; surname: string }>(`${registration(electionId)}/card`, card);
+
+// The commitment and the card. The passphrase stays in the browser.
+export const register = (electionId: string, identityCommitment: string, card: IdCard) =>
+  post<Operation>(registration(electionId), { identityCommitment, card });
 
 export const getRegistration = (electionId: string) =>
   get<Operation>(registration(electionId)).catch((error) => {

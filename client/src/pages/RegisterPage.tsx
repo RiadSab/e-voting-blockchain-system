@@ -1,15 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { getRegistration, register, type Operation } from "../api/server";
+import { getRegistration, register, type IdCard, type Operation } from "../api/server";
 import { isSettled, type Election } from "../api/types";
 import { createPassphrase, pickPositions, toCommitment, toWords } from "../crypto/passphrase";
 import { formatDate, nextChange, phaseAt } from "../lib/phase";
 import { useElection } from "../lib/queries";
 import { useNow } from "../lib/useNow";
 import { LoadError, Loading, Notice } from "../ui/Feedback";
+import { CardStep } from "./CardStep";
 
 function Ceremony({ election, onRegistered }: { election: Election; onRegistered: (operation: Operation) => void }) {
+  const [card, setCard] = useState<IdCard>();
   const [passphrase] = useState(createPassphrase);
   const [positions] = useState(() => pickPositions(3));
   const [step, setStep] = useState<"write" | "confirm">("write");
@@ -29,17 +31,18 @@ function Ceremony({ election, onRegistered }: { election: Election; onRegistered
     setError("");
     setSending(true);
     try {
-      onRegistered(await register(election.id, toCommitment(passphrase)));
+      onRegistered(await register(election.id, toCommitment(passphrase), card!));
     } catch (cause) {
       setError((cause as Error).message);
       setSending(false);
     }
   }
 
+  if (!card) return <CardStep electionId={election.id} onAccepted={setCard} />;
   if (step === "write")
     return (
       <section className="stack">
-        <h2>1. Write down your passphrase</h2>
+        <h2>2. Write down your passphrase</h2>
         <p>
           These 12 words are your key to vote. They are shown once, never leave this browser and cannot be recovered.
         </p>
@@ -61,7 +64,7 @@ function Ceremony({ election, onRegistered }: { election: Election; onRegistered
 
   return (
     <form className="form" onSubmit={confirm}>
-      <h2>2. Check what you wrote</h2>
+      <h2>3. Check what you wrote</h2>
       <div className="form-grid">
         {positions.map((i) => (
           <div className="field" key={i}>
@@ -83,12 +86,15 @@ function Ceremony({ election, onRegistered }: { election: Election; onRegistered
   );
 }
 
-function Status({ election, operation }: { election: Election; operation: Operation }) {
+function Status({ election, operation, retry }: { election: Election; operation: Operation; retry: () => void }) {
   if (operation.state === "failed")
     return (
-      <Notice tone="danger">
-        The registration was refused: {operation.errorMessage ?? "unknown reason"}. Contact the election organiser.
-      </Notice>
+      <section className="stack">
+        <Notice tone="danger">The registration did not go through: {operation.errorMessage ?? "unknown reason"}.</Notice>
+        <button className="button" onClick={retry}>
+          Try again
+        </button>
+      </section>
     );
   if (operation.state !== "confirmed")
     return <Notice>Adding you to the voter list. This takes a few seconds.</Notice>;
@@ -106,6 +112,7 @@ function Status({ election, operation }: { election: Election; operation: Operat
 
 function Registration({ election }: { election: Election }) {
   const now = useNow();
+  const [retrying, setRetrying] = useState(false);
   const queryClient = useQueryClient();
   const queryKey = ["registration", election.id];
   const { data: operation, error, refetch } = useQuery({
@@ -116,10 +123,19 @@ function Registration({ election }: { election: Election }) {
 
   if (error) return <LoadError error={error} retry={refetch} />;
   if (operation === undefined) return <Loading what="your registration" />;
-  if (operation) return <Status election={election} operation={operation} />;
+  // After a failure, start over with a new passphrase: the old one never reached the chain.
+  if (operation && !retrying) return <Status election={election} operation={operation} retry={() => setRetrying(true)} />;
   if (phaseAt(election, now) !== "registration")
     return <Notice tone="warning">Registration is not open. {nextChange(election, now)}.</Notice>;
-  return <Ceremony election={election} onRegistered={(result) => queryClient.setQueryData(queryKey, result)} />;
+  return (
+    <Ceremony
+      election={election}
+      onRegistered={(result) => {
+        setRetrying(false);
+        queryClient.setQueryData(queryKey, result);
+      }}
+    />
+  );
 }
 
 export function RegisterPage() {
