@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Election } from "../api/types";
 import { config } from "../config";
-import { formatDate, nextChange, phaseAt, type Phase } from "../lib/phase";
+import { formatDate, formatDay, nextChange, phaseAt, type Phase } from "../lib/phase";
 import { useElection } from "../lib/queries";
 import { useNow } from "../lib/useNow";
 import { PhasePill } from "../ui/ElectionParts";
@@ -61,6 +61,9 @@ export function ElectionPage() {
         <PhasePill phase={phase} />
         <h1>{election.title}</h1>
         {election.description && <p className="lead">{election.description}</p>}
+        <p>
+          Open to holders of a valid ID card aged {election.minimumAge} or more on {formatDay(election.votingStart)}.
+        </p>
       </header>
 
       <ol className="timeline">

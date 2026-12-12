@@ -25,6 +25,7 @@ export interface Election {
   registrationEnd: number;
   votingStart: number;
   votingEnd: number;
+  minimumAge: number;
   candidates: Candidate[];
 }
 

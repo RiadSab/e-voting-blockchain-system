@@ -82,6 +82,8 @@ function readForm(form: FormData, candidateIds: string[]): NewElection {
   if (!(registrationStart < registrationEnd && registrationEnd <= votingStart && votingStart < votingEnd))
     throw new Error("Put the dates in order: registration opens, closes, then voting opens, closes.");
   const { x, y } = parsePublicKey(text("publicKey"));
+  const minimumAge = Number(text("minimumAge"));
+  if (!Number.isInteger(minimumAge) || minimumAge < 0 || minimumAge > 120) throw new Error("Enter a minimum age between 0 and 120.");
   return {
     title: text("title"),
     description: text("description"),
@@ -89,6 +91,7 @@ function readForm(form: FormData, candidateIds: string[]): NewElection {
     publicKeyY: y,
     ...{ registrationStart, registrationEnd, votingStart, votingEnd },
     candidateIds,
+    minimumAge,
   };
 }
 
@@ -158,6 +161,11 @@ export function NewElectionPage() {
               <input id={name} name={name} type="datetime-local" defaultValue={toInput(openedAt + offset)} required />
             </div>
           ))}
+        </div>
+        <div className="field">
+          <label htmlFor="minimumAge">Minimum age</label>
+          <input id="minimumAge" name="minimumAge" type="number" min={0} max={120} defaultValue={18} required />
+          <small>Checked on the voter's ID card, at the date voting opens.</small>
         </div>
         <div className="field">
           <label htmlFor="publicKey">Election public key</label>

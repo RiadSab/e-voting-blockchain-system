@@ -22,6 +22,7 @@ export interface NewElection {
   votingStart: number;
   votingEnd: number;
   candidateIds: string[];
+  minimumAge: number;
 }
 
 const authorize = async () => ({ Authorization: `Bearer ${await getToken()}` });

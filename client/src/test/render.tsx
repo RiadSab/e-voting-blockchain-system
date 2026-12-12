@@ -23,6 +23,7 @@ export const election = (open: "registration" | "voting"): Election => ({
   registrationEnd: open === "registration" ? now + 100 : now - 50,
   votingStart: open === "registration" ? now + 200 : now - 50,
   votingEnd: now + 300,
+  minimumAge: 18,
   candidates: ["Amina", "Bilal"].map((firstName, slot) => ({
     id: `c${slot}`,
     firstName,
