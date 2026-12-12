@@ -34,8 +34,11 @@ class EvoteBackendApplicationTests {
     static com.evote.backend.blockchain.remote.TxServiceClient localClient() { return new FakeClient(); }
     static class FakeClient extends com.evote.backend.blockchain.remote.TxServiceClient {
         final java.util.Set<String> accepted = new java.util.HashSet<>();
+        static final java.util.Set<String> refused = java.util.concurrent.ConcurrentHashMap.newKeySet();
         FakeClient() { super("http://127.0.0.1:1", "x".repeat(32)); }
         @Override public com.evote.backend.blockchain.remote.TxOperation submit(String path, String key, String json) {
+            if (refused.contains(key)) return new com.evote.backend.blockchain.remote.TxOperation(key,"failed",null,null,null,
+                    java.util.Map.of("code","CONTRACT_REJECTED","message","refused"));
             if (accepted.add(key)) throw new org.springframework.web.client.ResourceAccessException("Response lost after acceptance");
             return new com.evote.backend.blockchain.remote.TxOperation(key,"submitted","0xhash",null,null,null);
         }
@@ -97,6 +100,16 @@ class EvoteBackendApplicationTests {
                 .header("Origin",origin).build();
         return java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.discarding())
                 .headers().firstValue("Access-Control-Allow-Origin").orElse(null);
+    }
+    @Test void aFailedOperationIsRetriedWithANewKey() {
+        var id=java.util.UUID.randomUUID();
+        FakeClient.refused.add(id.toString());
+        assertEquals("failed",transactions.submit(id,"register",id,"/test",java.util.Map.of("c","1"),java.util.Map.of()).state());
+        transactions.submit(id,"register",id,"/test",java.util.Map.of("c","2"),java.util.Map.of());
+        assertEquals("submitted",transactions.status(id).state());
+        assertEquals("confirmed",transactions.status(id).state());
+        assertEquals(1,operations.findById(id).orElseThrow().getAttempt());
+        assertEquals("{\"c\":\"2\"}",operations.findById(id).orElseThrow().getPayload());
     }
     @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsBlocked() throws Exception {
         var http=java.net.http.HttpClient.newHttpClient();

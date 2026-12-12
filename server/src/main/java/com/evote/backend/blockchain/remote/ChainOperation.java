@@ -20,4 +20,6 @@ public class ChainOperation extends BaseEntityUuid {
     private String blockNumber;
     private String errorCode;
     private String errorMessage;
+    // Each retry after a failure gets a new key at the relayer.
+    private Integer attempt;
 }

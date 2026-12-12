@@ -30,8 +30,11 @@ public class TransactionCoordinator {
         ChainOperation op;
         if (existing.isPresent()) {
             op = existing.get();
-            if (!body.equals(op.getPayload()) || !contextJson.equals(op.getContextJson()) || !path.equals(op.getPath()))
+            if ("failed".equals(op.getState())) {
+                restart(op, path, body, contextJson);
+            } else if (!body.equals(op.getPayload()) || !contextJson.equals(op.getContextJson()) || !path.equals(op.getPath())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key already used with a different request");
+            }
         } else {
             op = new ChainOperation(); op.setId(id); op.setKind(kind); op.setPath(path);
             op.setResourceId(resourceId); op.setPayload(body); op.setContextJson(contextJson);
@@ -40,6 +43,29 @@ public class TransactionCoordinator {
         reconcile(op);
         return OperationStatus.of(operations.findById(id).orElseThrow());
     }
+    // A failed operation changed nothing on chain, so sending it again, even with new data, is safe.
+    private void restart(ChainOperation op, String path, String body, String contextJson) {
+        op.setAttempt(attempt(op) + 1);
+        op.setPath(path);
+        op.setPayload(body);
+        op.setContextJson(contextJson);
+        op.setState("queued");
+        op.setRemoteId(null);
+        op.setTransactionHash(null);
+        op.setBlockNumber(null);
+        op.setErrorCode(null);
+        op.setErrorMessage(null);
+        operations.saveAndFlush(op);
+    }
+
+    private static int attempt(ChainOperation op) {
+        return op.getAttempt() == null ? 0 : op.getAttempt();
+    }
+
+    static String remoteKey(ChainOperation op) {
+        return attempt(op) == 0 ? op.getId().toString() : op.getId() + "-" + attempt(op);
+    }
+
     public synchronized OperationStatus status(UUID id) {
         var op = operations.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         reconcile(op); return OperationStatus.of(operations.findById(id).orElseThrow());
@@ -55,7 +81,7 @@ public class TransactionCoordinator {
         if (List.of("confirmed", "failed").contains(op.getState())) return;
         TxOperation remote;
         try {
-            remote = op.getRemoteId() == null ? client.submit(op.getPath(), op.getId().toString(), op.getPayload()) : client.get(op.getRemoteId());
+            remote = op.getRemoteId() == null ? client.submit(op.getPath(), remoteKey(op), op.getPayload()) : client.get(op.getRemoteId());
         } catch (RestClientResponseException e) {
             // These responses are definitive rejections before acceptance. Unknown outcomes remain pending.
             if (List.of(400,409,413,415,422).contains(e.getStatusCode().value())) {
