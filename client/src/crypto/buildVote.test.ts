@@ -52,7 +52,8 @@ test("builds a provable vote without leaking the passphrase or the choice", asyn
   const sent = JSON.stringify(vote);
   expect(sent).not.toContain(commitment);
   for (const word of passphrase.split(" ")) expect(sent).not.toContain(`"${word}`);
-  expect(Object.keys(vote)).toEqual(["electionAddress", "c1x", "c1y", "c2x", "c2y", "semaphoreProof"]);
+  expect(Object.keys(vote)).toEqual(["electionAddress", "c1x", "c1y", "c2x", "c2y", "slotProofs", "sumProof", "semaphoreProof"]);
+  expect(vote.slotProofs).toHaveLength(3);
 }, 60_000);
 
 test("refuses a passphrase that is not registered", async () => {

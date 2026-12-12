@@ -2,12 +2,23 @@ import { config } from "../config";
 import { postJson, request } from "./http";
 import type { OperationState } from "./types";
 
+export interface CpProof {
+  a1x: string;
+  a1y: string;
+  a2x: string;
+  a2y: string;
+  c: string;
+  z: string;
+}
+
 export interface VotePayload {
   electionAddress: string;
   c1x: string[];
   c1y: string[];
   c2x: string[];
   c2y: string[];
+  slotProofs: { b0: CpProof; b1: CpProof }[];
+  sumProof: CpProof;
   semaphoreProof: {
     merkleTreeDepth: string;
     merkleTreeRoot: string;

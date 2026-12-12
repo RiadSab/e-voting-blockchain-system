@@ -51,13 +51,15 @@ export async function buildVote(
   const message = BigInt(ballot_digest(context, ballot));
   const proof = await generateProof(identity, group, message, BigInt(election.onChainId), TREE_DEPTH, files);
 
-  const { c1x, c1y, c2x, c2y } = JSON.parse(ballot_to_abi(ballot));
+  const { c1x, c1y, c2x, c2y, slotProofs, sumProof } = JSON.parse(ballot_to_abi(ballot));
   return {
     electionAddress: election.contractAddress,
     c1x,
     c1y,
     c2x,
     c2y,
+    slotProofs,
+    sumProof,
     semaphoreProof: {
       merkleTreeDepth: String(proof.merkleTreeDepth),
       merkleTreeRoot: String(proof.merkleTreeRoot),
