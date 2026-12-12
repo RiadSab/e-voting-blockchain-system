@@ -99,9 +99,12 @@ test('Anvil: create, register, proven votes, rejections and a proven tally', { t
     // Exercise contract double-vote rejection independently of the HTTP replay cache.
     store.accept('duplicate-vote',{kind:'vote',address:election,args:store.get((await post('/api/relay/votes',ballot(fixture.votes[0]))).operationId)!.command.args});
     const duplicate=await settle('duplicate-vote');assert.equal(duplicate.state,'failed');assert.equal(duplicate.error?.code,'ALREADY_VOTED');
+    const early=await settle((await post('/api/relay/tallies',{electionAddress:election,...fixture.tally})).operationId);
+    assert.equal(early.error?.code,'VOTING_NOT_OVER');
     await client.request({method:'evm_setNextBlockTimestamp' as any,params:[now+1001] as any});await client.request({method:'evm_mine' as any,params:[] as any});
-    const tally=await post(`/internal/elections/${election}/tallies`,fixture.tally,'publish-tally-1');
+    const tally=await post('/api/relay/tallies',{electionAddress:election,...fixture.tally});
     assert.equal((await settle(tally.operationId)).state,'confirmed');
+    assert.equal((await (await fetch(`${base}/api/relay/tallies/${tally.operationId}`)).json() as any).state,'confirmed');
     assert.deepEqual(await client.readContract({address:election,abi:artifact('Election').abi,functionName:'getFinalTally'}),[1n,2n,0n]);
     if (process.env.TEST_JAVA_BRIDGE === '1') {
       const timer=setInterval(()=>void engine.tick(),50);

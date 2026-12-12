@@ -43,17 +43,19 @@ export function server(store: Store, token: string, origins: string[]) {
         res.end(JSON.stringify({ status: 'ok' })); return;
       } else if (req.method === 'POST' && path === '/internal/elections') {
         op = store.accept(digest(['internal', key(req.headers['idempotency-key'])]), createCommand(body));
-      } else if (req.method === 'POST' && /^\/internal\/elections\/0x[0-9a-fA-F]{40}\/(registrations|tallies)$/.test(path)) {
-        const [, , , target, action] = path.split('/');
-        const command = action === 'registrations' ? registerCommand(target!, body) : tallyCommand(target!, body);
-        op = store.accept(digest(['internal', key(req.headers['idempotency-key'])]), command);
+      } else if (req.method === 'POST' && /^\/internal\/elections\/0x[0-9a-fA-F]{40}\/registrations$/.test(path)) {
+        op = store.accept(digest(['internal', key(req.headers['idempotency-key'])]), registerCommand(path.split('/')[3]!, body));
       } else if (req.method === 'POST' && path === '/api/relay/votes') {
         const command = voteCommand(body);
         const proof = command.args[6];
         op = store.accept(digest(['vote', command.address, proof.nullifier]), command);
-      } else if (req.method === 'GET' && /^\/(internal\/operations|api\/relay\/votes)\/[0-9a-f]{64}$/.test(path)) {
+      } else if (req.method === 'POST' && path === '/api/relay/tallies') {
+        const command = tallyCommand(body);
+        op = store.accept(digest(['tally', command.address]), command);
+      } else if (req.method === 'GET' && /^\/(internal\/operations|api\/relay\/(votes|tallies))\/[0-9a-f]{64}$/.test(path)) {
         op = store.get(path.split('/').at(-1)!);
-        if (!op || (isPublic && op.command.kind !== 'vote')) throw new ApiError(404, 'NOT_FOUND', 'Operation not found');
+        const kind = path.split('/')[3] === 'votes' ? 'vote' : 'tally';
+        if (!op || (isPublic && op.command.kind !== kind)) throw new ApiError(404, 'NOT_FOUND', 'Operation not found');
       } else throw new ApiError(404, 'NOT_FOUND', 'Endpoint not found');
       res.statusCode = req.method === 'POST' && op.state !== 'confirmed' && op.state !== 'failed' ? 202 : 200;
       res.end(JSON.stringify(publicOperation(op)));

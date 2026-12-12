@@ -63,11 +63,12 @@ export function registerCommand(target: string, value: unknown): Command {
   const b = object(value); exact(b, ['identityCommitment']);
   return { kind: 'register', address: address(target), args: [uint(b.identityCommitment)] };
 }
-export function tallyCommand(target: string, value: unknown): Command {
-  const b = object(value); exact(b, ['tallies', 'shares', 'decryptionProofs', 'bundleCid', 'bundleHash']);
+// Anyone may publish: only the key holder can make proofs the contract accepts.
+export function tallyCommand(value: unknown): Command {
+  const b = object(value); exact(b, ['electionAddress', 'tallies', 'shares', 'decryptionProofs', 'bundleCid', 'bundleHash']);
   const tallies = integers(b.tallies);
   const args = [tallies, list(b.shares, point, tallies.length), list(b.decryptionProofs, cpProof, tallies.length), text(b.bundleCid), hex32(b.bundleHash)];
-  return { kind: 'tally', address: address(target), args };
+  return { kind: 'tally', address: address(b.electionAddress), args };
 }
 export function voteCommand(value: unknown): Command {
   const b = object(value); exact(b, ['electionAddress', 'c1x', 'c1y', 'c2x', 'c2y', 'slotProofs', 'sumProof', 'semaphoreProof']);

@@ -17,6 +17,8 @@ test('HTTP separates authenticated commands from anonymous voting and hides inte
     assert.equal(res.status,202); const op=await res.json() as any;
     assert.equal(op.command,undefined);
     assert.equal((await fetch(base+`/api/relay/votes/${op.operationId}`)).status,404);
+    assert.equal((await fetch(base+`/api/relay/tallies/${op.operationId}`)).status,404);
+    assert.equal((await fetch(base+`/internal/elections/${command.address}/tallies`,{method:'POST',headers:{...headers,Authorization:`Bearer ${token}`},body:'{}'})).status,404);
     assert.equal((await fetch(base+'/api/relay/votes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer user-jwt'},body:'{}'})).status,400);
     const ballot={electionAddress:command.address,...(JSON.parse(readFileSync('../contracts/test/fixtures/election.json','utf8'))).votes[0]};
     const vote=()=>fetch(base+'/api/relay/votes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ballot)}).then(r=>r.json()) as Promise<any>;
