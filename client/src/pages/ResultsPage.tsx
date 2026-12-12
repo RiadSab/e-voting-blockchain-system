@@ -12,7 +12,7 @@ const ballots = (count: number | bigint) => `${count} ballot${count == 1 ? "" : 
 function Counts({ election, counts }: { election: Election; counts: bigint[] }) {
   const total = counts.reduce((sum, count) => sum + count, 0n);
   const highest = counts.reduce((max, count) => (count > max ? count : max), 0n);
-  const percent = (count: bigint) => (total === 0n ? 0 : Number((count * 1000n) / total) / 10);
+  const percent = (count: bigint) => (total === 0n ? 0 : Math.round((Number(count) / Number(total)) * 1000) / 10);
 
   return (
     <>
