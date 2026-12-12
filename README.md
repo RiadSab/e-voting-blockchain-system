@@ -21,6 +21,7 @@ Voters register with an account, then vote without it. Their browser encrypts th
 | `crypto` | Ballot encryption, proofs and counting (Rust) |
 | `relayer` | Sends transactions, so voters need no wallet (TypeScript) |
 | `merkle` | Serves the public voter list (TypeScript) |
+| `tally` | Exports the ballots for counting and publishes the result (TypeScript) |
 | `infra` | Local setup with Docker |
 
 ## Run it locally
@@ -48,6 +49,32 @@ Publishing an election needs a key. With Rust installed, create one and paste th
 cd crypto && cargo run --features cli --bin tally-cli -- keygen --out key.json
 ```
 
+## Count the votes
+
+After voting closes, whoever holds the election key counts the votes. The key never touches a networked machine.
+
+1. Export every ballot from the chain. It refuses while voting is open, or if a ballot is missing:
+
+   ```sh
+   cd tally && npm install && npm run tally -- export --election <contract address>
+   ```
+
+2. Copy the folder to the offline machine with `key.json` and the `tally-cli` binary (`cargo build --release --features cli` in `crypto`), then run:
+
+   ```sh
+   tally-cli verify --election election.json --ballots ballots.json --aggregate aggregate.json
+   tally-cli tally  --election election.json --ballots ballots.json --key key.json --out tally.json
+   tally-cli bundle --election election.json --ballots ballots.json --tally tally.json --out bundle.json
+   ```
+
+3. Bring back `tally.json` and `bundle.json`, never `key.json`, and publish:
+
+   ```sh
+   npm run tally -- publish --dir <folder>
+   ```
+
+   This pins the bundle to IPFS and sends the result through the relayer. The contract accepts it only if the proofs match the ballots it counted.
+
 ## Status
 
-This is a learning project, not ready for real elections. The contracts check every ballot and only accept a tally with valid decryption proofs. But counting is still manual: there is no tool yet to export the ballots from the chain for `tally-cli`. Whoever holds the election key could also decrypt a single ballot.
+This is a learning project, not ready for real elections. The contracts check every ballot and accept only a proven result, but whoever holds the election key could also decrypt a single ballot.
