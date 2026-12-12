@@ -148,6 +148,25 @@ class EvoteBackendApplicationTests {
         assertEquals(409,reused.statusCode()); assertTrue(reused.body().contains("CARD_ALREADY_USED"));
         assertEquals(400,post(base,"voter-b","{\"identityCommitment\":\"456\"}").statusCode());
     }
+    @Test void aRepeatedCandidateRequestCreatesOneCandidate() throws Exception {
+        var key=java.util.UUID.randomUUID().toString();
+        java.util.function.Function<String,java.net.http.HttpResponse<String>> add=body -> {
+            try {
+                var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:"+port+"/api/admin/candidates"))
+                        .header("Authorization","Bearer admin").header("Content-Type","application/json").header("Idempotency-Key",key)
+                        .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build();
+                return java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.ofString());
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        };
+        long before=candidates.count();
+        var first=add.apply("{\"firstName\":\"Amina\",\"lastName\":\"Haddad\"}");
+        var again=add.apply("{\"firstName\":\"Amina\",\"lastName\":\"Haddad\"}");
+        assertEquals(201,first.statusCode());
+        assertEquals(first.body(),again.body());
+        assertEquals(before+1,candidates.count());
+        assertEquals(409,add.apply("{\"firstName\":\"Bilal\",\"lastName\":\"Mansour\"}").statusCode());
+        assertEquals(400,post("/api/admin/candidates","admin","{\"firstName\":\"Omar\",\"lastName\":\"Tazi\"}").statusCode());
+    }
     @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsBlocked() throws Exception {
         var http=java.net.http.HttpClient.newHttpClient();
         String base="http://127.0.0.1:"+port;

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,7 +28,7 @@ public class AdminCandidateController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CandidateView create(@Valid @RequestBody CreateCandidate request) {
-        return candidates.create(request.firstName(), request.lastName(), request.partyName());
+    public CandidateView create(@RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody CreateCandidate request) {
+        return candidates.create(key, request.firstName(), request.lastName(), request.partyName());
     }
 }

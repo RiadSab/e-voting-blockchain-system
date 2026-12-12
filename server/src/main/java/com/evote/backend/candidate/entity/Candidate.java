@@ -17,4 +17,7 @@ public class Candidate extends BaseEntityUuid {
     private String firstName;
     private String lastName;
     private String partyName;
+    // The admin's Idempotency-Key: a repeated request returns this candidate instead of a copy.
+    @jakarta.persistence.Column(unique = true)
+    private UUID creationKey;
 }
