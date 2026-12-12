@@ -54,8 +54,7 @@ public class ElectionService {
         payload.put("startTime", request.votingStart().toString());
         payload.put("endTime", request.votingEnd().toString());
         payload.put("candidatesCount", Integer.toString(candidates.size()));
-        payload.put("tallyVerifier", authority);
-        payload.put("electionAuthority", authority);
+        payload.put("registrar", authority);
         return transactionCoordinator.submit(operationId, "create", operationId, "/internal/elections",
                 payload, new ElectionDraft(request, metadata));
     }
