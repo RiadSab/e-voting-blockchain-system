@@ -14,7 +14,8 @@ remappings = [
 ]
 fs_permissions = [
 	{ access = "read-write", path = "./deployments" },
-	{ access = "read", path = "./test/fixtures" }
+	{ access = "read", path = "./test/fixtures" },
+	{ access = "read", path = "../crypto/vectors" }
 ]
 
 # Linked builds get their own output folder: the relayer tests need unlinked artifacts.
