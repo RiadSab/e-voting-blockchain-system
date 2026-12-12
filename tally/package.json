@@ -1,0 +1,23 @@
+{
+  "name": "tally",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Exports ballots for tally-cli and publishes the proven result",
+  "type": "module",
+  "scripts": {
+    "tally": "tsx src/cli.ts",
+    "build": "tsc --noEmit -p .",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}
