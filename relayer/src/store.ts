@@ -23,7 +23,8 @@ export class Store {
   accept(id: string, command: Command): Operation {
     const fingerprint = digest(command);
     const previous = this.get(id);
-    if (previous) {
+    // Refused before signing, so nothing reached the chain: a corrected request may take its place.
+    if (previous && !(previous.state === 'failed' && !previous.txHash)) {
       if (previous.fingerprint !== fingerprint) throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'Key already used with a different request');
       return previous;
     }

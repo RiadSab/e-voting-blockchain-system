@@ -29,6 +29,14 @@ test('retries and restart reuse persisted signed bytes after an ambiguous broadc
   assert.throws(() => store.accept('id',{...command,args:['456']}), /different request/);
   store.close(); rmSync(dir,{recursive:true,force:true});
 });
+test('a request refused before signing can be replaced, a sent one cannot', async () => {
+  const store = new Store(':memory:');
+  store.save({ ...store.accept('id', command), state: 'failed', error: { code: 'INVALID_BALLOT_PROOF', message: 'bad' } });
+  assert.equal(store.accept('id', { ...command, args: ['456'] }).state, 'queued');
+  store.save({ ...store.get('id')!, state: 'failed', txHash: '0x01' });
+  assert.throws(() => store.accept('id', command), /different request/);
+  store.close();
+});
 test('contract rejection is terminal and never broadcast', async () => {
   const store = new Store(':memory:'); store.accept('id',command);
   await new Engine(store, {
