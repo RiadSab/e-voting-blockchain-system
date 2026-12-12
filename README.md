@@ -43,6 +43,8 @@ cd client && npm install && npm run dev
 
 Open http://localhost:5173 and sign in as `admin`, `voter1`, `voter2` or `voter3`. The password is the username.
 
+To register, a voter scans their ID card. A browser cannot read the card's chip, so in this demo the scan is a file: pick one from `infra/mock-cnie/cards`. Those cards are signed by a development authority (`node infra/mock-cnie/make-cards.mjs` makes new ones), and the server checks that signature, the card's expiry date and the election's minimum age. Each card can register once per election.
+
 Publishing an election needs a key. With Rust installed, create one and paste the printed `x` and `y` into the form:
 
 ```sh
