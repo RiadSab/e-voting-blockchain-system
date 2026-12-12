@@ -11,7 +11,7 @@ body {
   min-height: 100dvh;
   background: var(--surface);
   color: var(--body);
-  font: 400 1.0625rem/1.5 var(--font-ui);
+  font: 400 1.0625rem/1.5 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -20,25 +20,24 @@ h2,
 h3 {
   margin: 0;
   color: var(--heading);
-  font-weight: 300;
+  font-family: var(--font-title);
+  font-weight: 700;
   text-wrap: balance;
 }
 
 h1 {
   font-size: clamp(2rem, 4.5vw, 3rem);
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 h2 {
   font-size: 1.625rem;
   line-height: 1.2;
-  letter-spacing: -0.01em;
 }
 
 h3 {
-  font-size: 1.125rem;
-  font-weight: 400;
+  font-size: 1.1875rem;
 }
 
 p {
@@ -111,8 +110,9 @@ main {
   align-items: center;
   gap: 0.5rem;
   color: var(--heading);
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -218,7 +218,7 @@ main {
 }
 
 .hero h1 {
-  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
   line-height: 1.04;
 }
 
@@ -433,7 +433,7 @@ main {
   border-radius: var(--radius-sm);
   background: var(--primary);
   color: #ffffff;
-  font: 400 1rem/1.2 var(--font-ui);
+  font: 400 1rem/1.2 var(--font-body);
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -507,7 +507,7 @@ textarea {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--heading);
-  font: 400 1rem/1.5 var(--font-ui);
+  font: 400 1rem/1.5 var(--font-body);
 }
 
 textarea {

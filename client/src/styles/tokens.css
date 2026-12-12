@@ -1,5 +1,7 @@
 :root {
-  --font-ui: "Sohne", "Source Sans 3 Variable", "SF Pro Display", system-ui, sans-serif;
+  /* Same pair as sabti.dev */
+  --font-body: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Caudex", Georgia, serif;
   --font-mono: "Source Code Pro", SFMono-Regular, Menlo, Consolas, monospace;
 
   --heading: #061b31;

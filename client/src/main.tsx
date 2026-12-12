@@ -1,4 +1,6 @@
-import "@fontsource-variable/source-sans-3";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource/caudex/400.css";
+import "@fontsource/caudex/700.css";
 import "@fontsource/source-code-pro/500.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
