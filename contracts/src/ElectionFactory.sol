@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {Address} from "@openzeppelin/contracts/utils/Address.sol";
-import {ISemaphore} from "../lib/semaphore/packages/contracts/contracts/interfaces/ISemaphore.sol";
 import {Election} from "./Election.sol";
 
 contract ElectionFactory {
-    using Address for address;
-
     event ElectionCreated(
         uint256 indexed electionId,
         address indexed electionAddress,
@@ -31,11 +26,13 @@ contract ElectionFactory {
         _;
     }
 
+    error NotAuthority();
+    error ZeroAddress();
+    error MissingCid();
+    error VotingEndsInPast();
+
     function _onlyAuthority() internal view {
-        require(
-            msg.sender == electoralAuthority,
-            "Factory: caller not electoralAuthority"
-        );
+        if (msg.sender != electoralAuthority) revert NotAuthority();
     }
 
     constructor(
@@ -48,7 +45,7 @@ contract ElectionFactory {
     }
 
     function setElectoralAuthority(address _authority) external onlyAuthority {
-        require(_authority != address(0), "Factory: authority zero address");
+        if (_authority == address(0)) revert ZeroAddress();
         electoralAuthority = _authority;
     }
 
@@ -62,12 +59,10 @@ contract ElectionFactory {
         uint256 startTime,
         uint256 endTime,
         uint256 candidatesCount,
-        address tallyVerifier,
-        address electionAuthority
+        address registrar
     ) external onlyAuthority returns (uint256 newElectionId) {
-        require(bytes(ipfsCid).length > 0, "Factory: ipfsCid required");
-        require(startTime < endTime, "Factory: invalid time window");
-        require(endTime > block.timestamp, "Factory: endTime in past");
+        if (bytes(ipfsCid).length == 0) revert MissingCid();
+        if (endTime <= block.timestamp) revert VotingEndsInPast();
 
         newElectionId = electionCount;
         electionCount += 1;
@@ -83,8 +78,7 @@ contract ElectionFactory {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifier,
-            electionAuthority,
+            registrar,
             semaphore
         );
 

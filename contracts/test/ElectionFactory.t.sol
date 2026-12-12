@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {ElectionFactory} from "../src/ElectionFactory.sol";
@@ -20,14 +20,12 @@ contract ElectionFactoryTest is Test {
 
     address private authority;
     address private outsider;
-    address private tallyVerifierAddr;
-    address private electionAuthorityAddr;
+    address private registrarAddr;
 
     function setUp() public {
         authority = makeAddr("authority");
         outsider = makeAddr("outsider");
-        tallyVerifierAddr = makeAddr("tallyVerifier");
-        electionAuthorityAddr = makeAddr("electionAuthority");
+        registrarAddr = makeAddr("registrar");
 
         semaphore = new MockSemaphore();
         factory = new ElectionFactory(authority, address(semaphore));
@@ -35,7 +33,7 @@ contract ElectionFactoryTest is Test {
         vm.warp(1_700_000_000);
     }
 
-    function test_constructor_sets_initial_state() public {
+    function test_constructor_sets_initial_state() public view {
         assertEq(factory.electionCount(), 1);
         assertEq(factory.electoralAuthority(), authority);
         assertEq(factory.semaphore(), address(semaphore));
@@ -43,13 +41,13 @@ contract ElectionFactoryTest is Test {
 
     function test_setElectoralAuthority_onlyAuthority() public {
         vm.prank(outsider);
-        vm.expectRevert("Factory: caller not electoralAuthority");
+        vm.expectRevert(ElectionFactory.NotAuthority.selector);
         factory.setElectoralAuthority(makeAddr("newAuthority"));
     }
 
     function test_setElectoralAuthority_rejects_zero_address() public {
         vm.prank(authority);
-        vm.expectRevert("Factory: authority zero address");
+        vm.expectRevert(ElectionFactory.ZeroAddress.selector);
         factory.setElectoralAuthority(address(0));
     }
 
@@ -74,7 +72,7 @@ contract ElectionFactoryTest is Test {
         ) = _validParams();
 
         vm.prank(outsider);
-        vm.expectRevert("Factory: caller not electoralAuthority");
+        vm.expectRevert(ElectionFactory.NotAuthority.selector);
         factory.createElection(
             ipfsCid,
             metadataHash,
@@ -85,8 +83,7 @@ contract ElectionFactoryTest is Test {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
     }
 
@@ -104,7 +101,7 @@ contract ElectionFactoryTest is Test {
         ) = _validParams();
 
         vm.prank(authority);
-        vm.expectRevert("Factory: ipfsCid required");
+        vm.expectRevert(ElectionFactory.MissingCid.selector);
         factory.createElection(
             "",
             metadataHash,
@@ -115,8 +112,7 @@ contract ElectionFactoryTest is Test {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
     }
 
@@ -134,7 +130,7 @@ contract ElectionFactoryTest is Test {
         ) = _validParams();
 
         vm.prank(authority);
-        vm.expectRevert("Factory: invalid time window");
+        vm.expectRevert(Election.InvalidSchedule.selector);
         factory.createElection(
             ipfsCid,
             metadataHash,
@@ -145,8 +141,7 @@ contract ElectionFactoryTest is Test {
             endTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
     }
 
@@ -167,7 +162,7 @@ contract ElectionFactoryTest is Test {
         uint256 endTime = block.timestamp;
 
         vm.prank(authority);
-        vm.expectRevert("Factory: endTime in past");
+        vm.expectRevert(ElectionFactory.VotingEndsInPast.selector);
         factory.createElection(
             ipfsCid,
             metadataHash,
@@ -178,8 +173,7 @@ contract ElectionFactoryTest is Test {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
     }
 
@@ -217,8 +211,7 @@ contract ElectionFactoryTest is Test {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
 
         assertEq(newElectionId, 1);
@@ -237,8 +230,7 @@ contract ElectionFactoryTest is Test {
         assertEq(election.votingStartTime(), startTime);
         assertEq(election.votingEndTime(), endTime);
         assertEq(election.candidatesCount(), candidatesCount);
-        assertEq(election.tallyVerifier(), tallyVerifierAddr);
-        assertEq(election.electionAuthority(), electionAuthorityAddr);
+        assertEq(election.registrar(), registrarAddr);
         assertEq(election.semaphore(), address(semaphore));
         assertEq(semaphore.groupCounter(), 1);
         assertEq(election.semaphoreGroupId(), 1);
@@ -268,23 +260,21 @@ contract ElectionFactoryTest is Test {
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
 
         vm.prank(authority);
         uint256 secondElectionId = factory.createElection(
             string.concat(ipfsCid, "-2"),
             keccak256(bytes("metadata-2")),
-            pkx + 1,
-            pky + 1,
+            1368015179489954701390400359078579693043519447331113978918064868415326638035,
+            9918110051302171585080402603319702774565515993150576347155970296011118125764,
             registrationStartTime,
             registrationEndTime,
             startTime,
             endTime,
             candidatesCount,
-            tallyVerifierAddr,
-            electionAuthorityAddr
+            registrarAddr
         );
 
         Election firstElection = Election(factory.elections(firstElectionId));
@@ -312,8 +302,7 @@ contract ElectionFactoryTest is Test {
     {
         ipfsCid = "ipfs://example";
         metadataHash = keccak256(bytes("metadata"));
-        pkx = 123;
-        pky = 456;
+        (pkx, pky) = (1, 2);
         registrationStartTime = block.timestamp + 10;
         registrationEndTime = registrationStartTime + 10;
         startTime = registrationEndTime + 10;
