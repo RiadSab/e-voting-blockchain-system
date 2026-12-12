@@ -9,6 +9,7 @@ done
 
 touch .env relayer.env && chmod 600 .env relayer.env
 grep -q '^TX_SERVICE_TOKEN=' .env || echo "TX_SERVICE_TOKEN=$(openssl rand -hex 32)" >>.env
+grep -q '^CNIE_HASH_KEY=' .env || echo "CNIE_HASH_KEY=$(openssl rand -hex 32)" >>.env
 
 docker compose up -d --build --wait anvil app-db ipfs keycloak merkle
 ../contracts/script/deploy-local.sh http://127.0.0.1:8545
