@@ -50,4 +50,4 @@ cd crypto && cargo run --features cli --bin tally-cli -- keygen --out key.json
 
 ## Status
 
-This is a learning project, not ready for real elections. The contracts do not check yet that each encrypted ballot is valid, the result is published by a trusted operator, and whoever holds the election key could decrypt a single ballot.
+This is a learning project, not ready for real elections. The contracts check every ballot and only accept a tally with valid decryption proofs. But counting is still manual: there is no tool yet to export the ballots from the chain for `tally-cli`. Whoever holds the election key could also decrypt a single ballot.
