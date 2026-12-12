@@ -1,0 +1,5 @@
+{
+  "format": "evote-mock-cnie/v1",
+  "dg1": "eyJuYXRpb25hbGl0eSI6Ik1BUiIsImRvY3VtZW50TnVtYmVyIjoiQ0Q3MzA1NTEiLCJzdXJuYW1lIjoiVEFaSSIsImdpdmVuTmFtZXMiOiJPTUFSIiwiZGF0ZU9mQmlydGgiOiIxOTg3LTA3LTIxIiwiZXhwaXJ5RGF0ZSI6IjIwMjktMDktMDkifQ==",
+  "signature": "NNxpAnUOubWPsuv/o+dikBUyC3mEl+AP5BAVuaN+WMdTBOC40qHV4hOFB0qS7WgYhaC/cVBs34kVUUVIycGMCg=="
+}

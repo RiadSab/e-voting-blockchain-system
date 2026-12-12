@@ -37,3 +37,4 @@ external/
 !/README.md
 /docs/
 *.zip
+*.key
