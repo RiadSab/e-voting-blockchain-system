@@ -25,7 +25,7 @@ class EvoteBackendApplicationTests {
     @TestBean(methodName="localClient") com.evote.backend.blockchain.remote.TxServiceClient txServiceClient;
     static BigInteger localChainId() { return BigInteger.valueOf(31337); }
     static DeploymentsInfo localDeployments() {
-        return new DeploymentsInfo(localChainId(),"test","0x0000000000000000000000000000000000000001",null,"0x0000000000000000000000000000000000000002");
+        return new DeploymentsInfo(localChainId(),"test","0x0000000000000000000000000000000000000001","0x0000000000000000000000000000000000000002");
     }
     static JwtDecoder localDecoder() {
         return token -> org.springframework.security.oauth2.jwt.Jwt.withTokenValue(token).header("alg","test").subject(token)

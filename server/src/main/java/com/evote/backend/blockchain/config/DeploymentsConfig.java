@@ -32,12 +32,11 @@ public class DeploymentsConfig {
             if (!chainId.equals(rpcChainId)) throw new IllegalStateException("Deployment chain ID does not match RPC");
             String network = getFieldAsText(rootNode, "network");
             String factory = getFieldAsText(rootNode, "factory");
-            String tallyVerifier = getOptionalFieldAsText(rootNode, "tallyVerifier");
             String semaphoreAddress = getFieldAsText(rootNode, "semaphore");
 
             log.info("Loaded deployments info for network '{}', chainId {}", network, chainId);
 
-            return new DeploymentsInfo(chainId, network, factory, tallyVerifier, semaphoreAddress);
+            return new DeploymentsInfo(chainId, network, factory, semaphoreAddress);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load deployments info from path: " + deploymentInfoPath, e);
         }
@@ -50,10 +49,4 @@ public class DeploymentsConfig {
         return node.get(fieldName).asString();
     }
 
-    private static String getOptionalFieldAsText(JsonNode node, String fieldName) {
-        if(!node.has(fieldName) || node.get(fieldName).isNull()) {
-            return null;
-        }
-        return node.get(fieldName).asString();
-    }
 }
