@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, publicOperation } from '../src/store';
@@ -56,10 +56,12 @@ test('mined reverts fail; pending receipts do not resubmit', async () => {
   assert.equal(sends,1); assert.equal(store.get('id')?.state,'submitted');
   mined=true; await engine.tick(); assert.equal(store.get('id')?.state,'failed'); store.close();
 });
-test('vote protocol rejects identity fields, malformed arrays and unsafe numbers', () => {
-  const ballot={electionAddress:command.address,c1x:['1','2'],c1y:['1','2'],c2x:['1','2'],c2y:['1','2'],semaphoreProof:{merkleTreeDepth:'1',merkleTreeRoot:'1',nullifier:'2',message:'3',scope:'1',points:Array(8).fill('1')}};
+test('vote protocol rejects identity fields, malformed arrays, missing proofs and unsafe numbers', () => {
+  const ballot={electionAddress:command.address,...(JSON.parse(readFileSync('../contracts/test/fixtures/election.json','utf8'))).votes[0]};
   assert.equal(voteCommand(ballot).kind,'vote');
   assert.throws(()=>voteCommand({...ballot,passphrase:'secret'}),/Unexpected/);
   assert.throws(()=>voteCommand({...ballot,c1y:['1']}),/array length/);
+  assert.throws(()=>voteCommand({...ballot,slotProofs:ballot.slotProofs.slice(1)}),/array length/);
+  assert.throws(()=>voteCommand({...ballot,sumProof:{...ballot.sumProof,c:7}}),/uint256 string/);
   assert.throws(()=>voteCommand({...ballot,c1x:[1,2]}),/uint256 string/);
 });

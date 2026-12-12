@@ -49,12 +49,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "tallyVerifier",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "electionAuthority",
+        "name": "registrar",
         "type": "address",
         "internalType": "address"
       }
@@ -142,5 +137,25 @@
       }
     ],
     "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "MissingCid",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotAuthority",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "VotingEndsInPast",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAddress",
+    "inputs": []
   }
 ]

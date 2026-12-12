@@ -37,10 +37,10 @@ export function viemChain(config: { rpcUrl: string; chainId: number; factory: Ad
         }
         const known = await read(config.factory, 'getElectionAddress', [id], factoryAbi as Abi) as Address;
         if (getAddress(known) !== target) throw new ApiError(400, 'UNKNOWN_ELECTION', 'Election was not created by configured factory');
-      } else if (getAddress(command.args[10]) !== account.address) {
-        throw new ApiError(400, 'INVALID_AUTHORITY', 'Election authority must match transaction signer');
+      } else if (getAddress(command.args[9]) !== account.address) {
+        throw new ApiError(400, 'INVALID_REGISTRAR', 'The registrar must be the transaction signer');
       }
-      const functionName = { create: 'createElection', register: 'registerVoter', vote: 'submitVote', tally: 'onTallyVerified' }[command.kind];
+      const functionName = { create: 'createElection', register: 'registerVoter', vote: 'submitVote', tally: 'publishTally' }[command.kind];
       const contractAbi = command.kind === 'create' ? factoryAbi as Abi : abi;
       const args = abiArgs(command);
       try {
@@ -49,9 +49,7 @@ export function viemChain(config: { rpcUrl: string; chainId: number; factory: Ad
         const reverted = error instanceof BaseError ? error.walk(e => e instanceof ContractFunctionRevertedError) : undefined;
         if (reverted instanceof ContractFunctionRevertedError) {
           const name = reverted.data?.errorName ?? '';
-          const reason = reverted.reason ?? '';
-          const code = name.includes('SameNullifier') ? 'ALREADY_VOTED' : name.includes('MemberAlreadyExists') ? 'ALREADY_REGISTERED' : 'CONTRACT_REJECTED';
-          throw new ApiError(422, code, name || reason || 'Contract rejected transaction');
+          throw new ApiError(422, ERROR_CODES[name] ?? 'CONTRACT_REJECTED', name || reverted.reason || 'Contract rejected transaction');
         }
         throw error;
       }
@@ -97,13 +95,30 @@ export function viemChain(config: { rpcUrl: string; chainId: number; factory: Ad
     },
   };
 }
+// Contract errors a client can act on, by Solidity error name.
+const ERROR_CODES: Record<string, string> = {
+  Semaphore__YouAreUsingTheSameNullifierTwice: 'ALREADY_VOTED',
+  Semaphore__MerkleTreeRootIsNotPartOfTheGroup: 'NOT_MEMBER',
+  Semaphore__InvalidProof: 'INVALID_SEMAPHORE_PROOF',
+  LeafAlreadyExists: 'ALREADY_REGISTERED',
+  InvalidBallotProof: 'INVALID_BALLOT_PROOF',
+  InvalidSumProof: 'INVALID_BALLOT_PROOF',
+  BadMessage: 'INVALID_BALLOT_PROOF',
+  VotingClosed: 'VOTING_CLOSED',
+  RegistrationClosed: 'REGISTRATION_CLOSED',
+  VotingNotOver: 'VOTING_NOT_OVER',
+  TallyAlreadyPublished: 'TALLY_ALREADY_PUBLISHED',
+};
+
+const big = (value: Record<string, string>) => Object.fromEntries(Object.entries(value).map(([k, v]) => [k, BigInt(v)]));
+
 function abiArgs(command: Command): any[] {
   const a = command.args;
   if (command.kind === 'create') return a.map((v,i) => i >= 2 && i <= 8 ? BigInt(v) : v);
   if (command.kind === 'register') return [BigInt(a[0])];
-  if (command.kind === 'tally') return [a[0].map(BigInt), a[1], a[2]];
-  const proof = a[4];
-  return [...a.slice(0,4).map((v: string[]) => v.map(BigInt)), {
+  if (command.kind === 'tally') return [a[0].map(BigInt), a[1].map((p: string[]) => p.map(BigInt)), a[2].map(big), a[3], a[4]];
+  const proof = a[6];
+  return [...a.slice(0,4).map((v: string[]) => v.map(BigInt)), a[4].map((s: any) => ({ b0: big(s.b0), b1: big(s.b1) })), big(a[5]), {
     merkleTreeDepth: BigInt(proof.merkleTreeDepth), merkleTreeRoot: BigInt(proof.merkleTreeRoot),
     nullifier: BigInt(proof.nullifier), message: BigInt(proof.message), scope: BigInt(proof.scope), points: proof.points.map(BigInt),
   }];

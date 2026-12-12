@@ -68,5 +68,10 @@
     "type": "error",
     "name": "WrongSiblingNodes",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LeafAlreadyExists",
+    "inputs": []
   }
 ]

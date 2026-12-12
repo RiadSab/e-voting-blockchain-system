@@ -49,7 +49,7 @@ export function server(store: Store, token: string, origins: string[]) {
         op = store.accept(digest(['internal', key(req.headers['idempotency-key'])]), command);
       } else if (req.method === 'POST' && path === '/api/relay/votes') {
         const command = voteCommand(body);
-        const proof = command.args[4];
+        const proof = command.args[6];
         op = store.accept(digest(['vote', command.address, proof.nullifier]), command);
       } else if (req.method === 'GET' && /^\/(internal\/operations|api\/relay\/votes)\/[0-9a-f]{64}$/.test(path)) {
         op = store.get(path.split('/').at(-1)!);
