@@ -31,8 +31,10 @@ const post = async <T>(path: string, body: unknown, headers = {}) =>
   postJson<T>(config.serverUrl + path, body, { ...(await authorize()), ...headers });
 
 export const getCandidates = () => get<Candidate[]>("/api/admin/candidates");
-export const addCandidate = (candidate: Pick<Candidate, "firstName" | "lastName" | "partyName">) =>
-  post<Candidate>("/api/admin/candidates", candidate);
+export type NewCandidate = Pick<Candidate, "firstName" | "lastName" | "partyName">;
+
+export const addCandidate = (candidate: NewCandidate, idempotencyKey: string) =>
+  post<Candidate>("/api/admin/candidates", candidate, { "Idempotency-Key": idempotencyKey });
 
 export const createElection = (election: NewElection, idempotencyKey: string) =>
   post<Operation>("/api/admin/elections", election, { "Idempotency-Key": idempotencyKey });

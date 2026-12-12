@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { addCandidate, getCandidates } from "../../api/server";
+import { addCandidate, getCandidates, type NewCandidate } from "../../api/server";
+import { forgetRequestKey, requestKey } from "../../lib/requestKey";
 import { useElections } from "../../lib/queries";
 import { useNow } from "../../lib/useNow";
 import { ElectionList } from "../../ui/ElectionParts";
@@ -11,8 +12,11 @@ function Candidates() {
   const queryClient = useQueryClient();
   const { data: candidates, error, refetch } = useQuery({ queryKey: ["candidates"], queryFn: getCandidates });
   const add = useMutation({
-    mutationFn: addCandidate,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["candidates"] }),
+    mutationFn: (candidate: NewCandidate) => addCandidate(candidate, requestKey("candidate", candidate)),
+    onSuccess: () => {
+      forgetRequestKey("candidate");
+      return queryClient.invalidateQueries({ queryKey: ["candidates"] });
+    },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
