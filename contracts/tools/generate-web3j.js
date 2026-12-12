@@ -12,7 +12,7 @@
       --package com.example.contracts \
       --outDir generated \
       --wrappersDir generated/web3j \
-      --contracts Election,ElectionFactory,TallyVerifier
+      --contracts Election,ElectionFactory
 
   Notes:
   - This script expects to be run from the Foundry repo root (where foundry.toml exists).
@@ -46,7 +46,7 @@ function parseArgs(argv) {
       if (fs.existsSync(candidate)) return candidate;
       return "generated/web3j";
     })(),
-    contracts: ["Election", "ElectionFactory", "TallyVerifier"],
+    contracts: ["Election", "ElectionFactory"],
     skipWrappers: false,
   };
 

@@ -29,10 +29,6 @@ contract DeploySemaphore is Script {
 			existing,
 			string.concat(prefix, "factory")
 		);
-		address existingTallyVerifier = _readAddress(
-			existing,
-			string.concat(prefix, "tallyVerifier")
-		);
 		string memory existingNetwork = _readString(
 			existing,
 			string.concat(prefix, "network")
@@ -42,9 +38,6 @@ contract DeploySemaphore is Script {
 		// Preserve previously-deployed contracts (if present)
 		if (existingFactory != address(0)) {
 			vm.serializeAddress(obj, "factory", existingFactory);
-		}
-		if (existingTallyVerifier != address(0)) {
-			vm.serializeAddress(obj, "tallyVerifier", existingTallyVerifier);
 		}
 
 		vm.serializeAddress(obj, "semaphore", address(semaphore));

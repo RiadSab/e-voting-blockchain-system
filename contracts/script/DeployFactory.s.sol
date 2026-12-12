@@ -24,10 +24,6 @@ contract DeployFactory is Script {
             existing,
             string.concat(prefix, "semaphore")
         );
-        address existingTallyVerifier = _readAddress(
-            existing,
-            string.concat(prefix, "tallyVerifier")
-        );
         string memory existingNetwork = _readString(
             existing,
             string.concat(prefix, "network")
@@ -35,10 +31,6 @@ contract DeployFactory is Script {
 
         // Defaults: deployer is the authority. Optionally override with env vars.
         address authority = vm.envOr("ELECTORAL_AUTHORITY", tx.origin);
-        address defaultTallyVerifier = vm.envOr(
-            "DEFAULT_TALLY_VERIFIER",
-            existingTallyVerifier
-        );
         address semaphoreAddress = vm.envOr(
             "SEMAPHORE_ADDRESS",
             existingSemaphore
@@ -53,18 +45,11 @@ contract DeployFactory is Script {
         console.log("Factory:", address(factory));
         console.log("Electoral authority:", authority);
         console.log("Semaphore:", semaphoreAddress);
-        console.log("Default tally verifier:", defaultTallyVerifier);
 
         string memory obj = "deployments";
         vm.serializeAddress(obj, "factory", address(factory));
 
         vm.serializeAddress(obj, "semaphore", semaphoreAddress);
-
-        if (existingTallyVerifier != address(0)) {
-            vm.serializeAddress(obj, "tallyVerifier", existingTallyVerifier);
-        } else if (defaultTallyVerifier != address(0)) {
-            vm.serializeAddress(obj, "tallyVerifier", defaultTallyVerifier);
-        }
 
         vm.serializeString(obj, "chainId", toString(block.chainid));
         string memory json = vm.serializeString(

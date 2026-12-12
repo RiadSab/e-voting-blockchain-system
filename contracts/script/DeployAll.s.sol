@@ -24,20 +24,12 @@ contract DeployAll is Script {
 		string memory existing = _readExistingDeployments();
 		string memory chainKey = _chainKey();
 		string memory prefix = string.concat(chainKey, ".");
-		address existingTallyVerifier = _readAddress(
-			existing,
-			string.concat(prefix, "tallyVerifier")
-		);
 		string memory existingNetwork = _readString(
 			existing,
 			string.concat(prefix, "network")
 		);
 
 		address authority = vm.envOr("ELECTORAL_AUTHORITY", tx.origin);
-		address defaultTallyVerifier = vm.envOr(
-			"DEFAULT_TALLY_VERIFIER",
-			existingTallyVerifier
-		);
 
 		ElectionFactory factory = new ElectionFactory(
 			authority,
@@ -47,14 +39,10 @@ contract DeployAll is Script {
 		console.log("Semaphore:", address(semaphore));
 		console.log("Factory:", address(factory));
 		console.log("Electoral authority:", authority);
-		console.log("Default tally verifier:", defaultTallyVerifier);
 
 		string memory obj = "deployments";
 		vm.serializeAddress(obj, "semaphore", address(semaphore));
 		vm.serializeAddress(obj, "factory", address(factory));
-		if (defaultTallyVerifier != address(0)) {
-			vm.serializeAddress(obj, "tallyVerifier", defaultTallyVerifier);
-		}
 		vm.serializeString(obj, "chainId", toString(block.chainid));
 		string memory json = vm.serializeString(
 			obj,
