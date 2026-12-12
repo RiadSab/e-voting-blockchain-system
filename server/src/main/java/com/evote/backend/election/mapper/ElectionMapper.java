@@ -24,6 +24,7 @@ public final class ElectionMapper {
         entity.setRegistrationEndTime(request.registrationEnd());
         entity.setStartTime(request.votingStart());
         entity.setEndTime(request.votingEnd());
+        entity.setMinimumAge(request.minimumAge());
         entity.setMetadataCid(draft.metadata().cid());
         entity.setMetadataHash(draft.metadata().hash());
         entity.setContractAddress(chainResult.get("electionAddress"));
@@ -37,7 +38,7 @@ public final class ElectionMapper {
                 chainId.toString(), e.getElectionIdOnChain(), e.getContractAddress(),
                 semaphoreAddress, e.getSemaphoreGroupId().toString(),
                 e.getPublicKeyX(), e.getPublicKeyY(), e.getMetadataCid(), e.getMetadataHash(),
-                e.getRegistrationStartTime(), e.getRegistrationEndTime(), e.getStartTime(), e.getEndTime(),
+                e.getRegistrationStartTime(), e.getRegistrationEndTime(), e.getStartTime(), e.getEndTime(), e.getMinimumAge(),
                 e.getCandidates().stream().map(CandidateView::of).toList());
     }
 }

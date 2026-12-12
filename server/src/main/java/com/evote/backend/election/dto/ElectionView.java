@@ -10,5 +10,5 @@ public record ElectionView(UUID id, String title, String description,
                            String semaphoreAddress, String semaphoreGroupId,
                            String publicKeyX, String publicKeyY,
                            String metadataCid, String metadataHash,
-                           Long registrationStart, Long registrationEnd, Long votingStart, Long votingEnd,
+                           Long registrationStart, Long registrationEnd, Long votingStart, Long votingEnd, Integer minimumAge,
                            List<CandidateView> candidates) {}

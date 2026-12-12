@@ -34,6 +34,7 @@ public class Election extends BaseEntityUuid {
     private Long registrationEndTime;
     private Long startTime;
     private Long endTime;
+    private Integer minimumAge;
 
     @jakarta.persistence.OrderBy("slotIndex ASC")
     @OneToMany

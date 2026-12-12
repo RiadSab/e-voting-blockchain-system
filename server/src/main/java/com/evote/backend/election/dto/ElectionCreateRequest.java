@@ -4,7 +4,7 @@ import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.UUID;
 
-// Candidate order becomes ballot slot order. Times are Unix seconds.
+// Candidate order becomes ballot slot order. Times are Unix seconds. Voters must be minimumAge on the first voting day.
 public record ElectionCreateRequest(
         @NotBlank @Size(max = 200) String title,
         @NotNull @Size(max = 2000) String description,
@@ -14,7 +14,8 @@ public record ElectionCreateRequest(
         @NotNull @Positive Long registrationEnd,
         @NotNull @Positive Long votingStart,
         @NotNull @Positive Long votingEnd,
-        @NotNull @Size(min = 2, max = 32) List<@NotNull UUID> candidateIds) {
+        @NotNull @Size(min = 2, max = 32) List<@NotNull UUID> candidateIds,
+        @NotNull @Min(0) @Max(120) Integer minimumAge) {
 
     @AssertTrue(message = "Dates must be in order: registration, then voting")
     public boolean isScheduleOrdered() {

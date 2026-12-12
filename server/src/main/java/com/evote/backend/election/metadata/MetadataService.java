@@ -41,6 +41,7 @@ public class MetadataService {
                 "registration", Map.of("start", request.registrationStart(), "end", request.registrationEnd()),
                 "voting", Map.of("start", request.votingStart(), "end", request.votingEnd()),
                 "publicKey", Map.of("x", request.publicKeyX(), "y", request.publicKeyY()),
+                "minimumAge", request.minimumAge(),
                 "candidates", candidates);
         try {
             return new JsonCanonicalizer(json.writeValueAsString(document)).getEncodedUTF8();

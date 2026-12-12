@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ElectionMapperTest {
     @Test void viewCarriesWhatTheBrowserNeedsToVote() {
-        var request = new ElectionCreateRequest("Council", "", "0x1", "0x2", 10L, 20L, 30L, 40L, List.of());
+        var request = new ElectionCreateRequest("Council", "", "0x1", "0x2", 10L, 20L, 30L, 40L, List.of(), 18);
         var id = UUID.randomUUID();
         var election = ElectionMapper.toEntity(id, new ElectionDraft(request, new PinnedMetadata("cid", "0xhash")),
                 Map.of("electionId", "1", "electionAddress", "0xelection", "semaphoreGroupId", "7"));
@@ -32,6 +32,7 @@ class ElectionMapperTest {
         assertEquals("0x1", view.publicKeyX());
         assertEquals(10L, view.registrationStart());
         assertEquals(40L, view.votingEnd());
+        assertEquals(18, view.minimumAge());
         assertEquals(0, view.candidates().get(0).slot());
     }
 }

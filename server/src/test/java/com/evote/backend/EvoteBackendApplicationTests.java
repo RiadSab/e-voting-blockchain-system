@@ -62,7 +62,7 @@ class EvoteBackendApplicationTests {
         var candidate1=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
         var candidate2=candidates.saveAndFlush(new com.evote.backend.candidate.entity.Candidate());
         var request=new com.evote.backend.election.dto.ElectionCreateRequest("Test","","0x1","0x2",10L,20L,30L,40L,
-                java.util.List.of(candidate2.getId(),candidate1.getId()));
+                java.util.List.of(candidate2.getId(),candidate1.getId()),18);
         var draft=new com.evote.backend.election.dto.ElectionDraft(request,new com.evote.backend.election.metadata.PinnedMetadata("cid","0xhash"));
         var id=java.util.UUID.randomUUID(); var body=java.util.Map.of("pkx","1");
         assertEquals("queued", transactions.submit(id,"create",id,"/internal/elections",body,draft).state());
