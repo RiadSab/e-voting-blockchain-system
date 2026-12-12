@@ -44,6 +44,11 @@ web3j:
 ipfs:
   api-url: ${IPFS_API_URL:http://localhost:5001}
 
+# Development only: the mock authority in infra/mock-cnie. A real deployment trusts the state's certificate.
+cnie:
+  issuer-public-key: ${CNIE_ISSUER_PUBLIC_KEY:MCowBQYDK2VwAyEAJkSYEIu58F+qa0AAAbYOzb3J98xRu1gCGOb0CmI2m8g=}
+  hash-key: ${CNIE_HASH_KEY}
+
 client:
   origins: ${CLIENT_ORIGINS:http://localhost:5173,http://localhost:5174}
 

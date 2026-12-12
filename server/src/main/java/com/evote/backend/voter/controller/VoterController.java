@@ -1,5 +1,8 @@
 package com.evote.backend.voter.controller;
 
+import com.evote.backend.voter.card.IdCard;
+import com.evote.backend.voter.dto.CardCheckResponse;
+
 import com.evote.backend.voter.dto.VoterRegistrationRequest;
 import com.evote.backend.voter.service.VoterService;
 import com.evote.backend.blockchain.remote.OperationStatus;
@@ -20,6 +23,10 @@ public class VoterController {
     @PostMapping public ResponseEntity<OperationStatus> register(@PathVariable UUID electionId,
             @Valid @RequestBody VoterRegistrationRequest request, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.accepted().body(voters.registerVoter(electionId,request,jwt.getSubject()));
+    }
+    @PostMapping("/card") public CardCheckResponse checkCard(@PathVariable UUID electionId,
+            @Valid @RequestBody IdCard card, @AuthenticationPrincipal Jwt jwt) {
+        return voters.checkCard(electionId, card, jwt.getSubject());
     }
     @GetMapping public OperationStatus status(@PathVariable UUID electionId, @AuthenticationPrincipal Jwt jwt) {
         return voters.registrationStatus(electionId,jwt.getSubject());

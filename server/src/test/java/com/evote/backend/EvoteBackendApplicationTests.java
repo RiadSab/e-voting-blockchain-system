@@ -16,9 +16,14 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect", "spring.jpa.hibernate.ddl-auto=create-drop",
     "tx-service.token=test-service-token-at-least-32-characters", "tx-service.poll-ms=3600000",
+    "cnie.hash-key=test-card-hash-key-at-least-32-characters",
     "logging.level.org.springframework=ERROR", "logging.level.org.hibernate=ERROR"
 })
 class EvoteBackendApplicationTests {
+    @org.springframework.test.context.DynamicPropertySource
+    static void cardAuthority(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("cnie.issuer-public-key", com.evote.backend.voter.TestCards::publicKey);
+    }
     @TestBean(methodName="localChainId") BigInteger rpcChainId;
     @TestBean(methodName="localDeployments") DeploymentsInfo deploymentsInfo;
     @TestBean(methodName="localDecoder") JwtDecoder jwtDecoder;
@@ -110,6 +115,38 @@ class EvoteBackendApplicationTests {
         assertEquals("confirmed",transactions.status(id).state());
         assertEquals(1,operations.findById(id).orElseThrow().getAttempt());
         assertEquals("{\"c\":\"2\"}",operations.findById(id).orElseThrow().getPayload());
+    }
+    private java.net.http.HttpResponse<String> post(String path, String token, String body) throws Exception {
+        var request=java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:"+port+path))
+                .header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString(body));
+        if (token!=null) request.header("Authorization","Bearer "+token);
+        return java.net.http.HttpClient.newHttpClient().send(request.build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+    }
+    private String cardJson(com.evote.backend.voter.card.IdCard card) {
+        return "{\"format\":\""+card.format()+"\",\"dg1\":\""+card.dg1()+"\",\"signature\":\""+card.signature()+"\"}";
+    }
+    @Test void eachCardRegistersOncePerElection() throws Exception {
+        var election=new com.evote.backend.election.entity.Election();
+        election.setTitle("Cards"); election.setContractAddress("0x0000000000000000000000000000000000000004");
+        election.setMinimumAge(18); election.setStartTime(java.time.Instant.now().plusSeconds(86400).getEpochSecond());
+        election.setSemaphoreGroupId(9L); election.setElectionIdOnChain("9");
+        elections.saveAndFlush(election);
+        String base="/api/voter/elections/"+election.getId()+"/registration";
+        var card=cardJson(com.evote.backend.voter.TestCards.card("CD730551","1987-07-21","2099-01-01"));
+        var young=cardJson(com.evote.backend.voter.TestCards.card("EE905173","2020-05-30","2099-01-01"));
+
+        assertEquals(401,post(base+"/card",null,card).statusCode());
+        assertEquals(403,post(base+"/card","admin",card).statusCode());
+        var checked=post(base+"/card","voter-a",card);
+        assertEquals(200,checked.statusCode()); assertTrue(checked.body().contains("OMAR"));
+        var tooYoung=post(base+"/card","voter-a",young);
+        assertEquals(403,tooYoung.statusCode()); assertTrue(tooYoung.body().contains("TOO_YOUNG"));
+
+        assertEquals(202,post(base,"voter-a","{\"identityCommitment\":\"123\",\"card\":"+card+"}").statusCode());
+        assertEquals(202,post(base,"voter-a","{\"identityCommitment\":\"123\",\"card\":"+card+"}").statusCode());
+        var reused=post(base,"voter-b","{\"identityCommitment\":\"456\",\"card\":"+card+"}");
+        assertEquals(409,reused.statusCode()); assertTrue(reused.body().contains("CARD_ALREADY_USED"));
+        assertEquals(400,post(base,"voter-b","{\"identityCommitment\":\"456\"}").statusCode());
     }
     @Test void adminMutationsRequireAdminAndLegacyVoteRouteIsBlocked() throws Exception {
         var http=java.net.http.HttpClient.newHttpClient();

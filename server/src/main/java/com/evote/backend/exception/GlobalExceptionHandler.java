@@ -108,6 +108,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(com.evote.backend.voter.card.CardRejectedException.class)
+    ProblemDetail handleCardRejected(com.evote.backend.voter.card.CardRejectedException e) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
+        problemDetail.setProperty("code", e.getCode());
+        return problemDetail;
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgumentException(IllegalArgumentException e) {
         log.warn("Illegal argument: {}", e.getMessage());
