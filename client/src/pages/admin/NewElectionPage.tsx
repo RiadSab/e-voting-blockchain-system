@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createElection, getCandidates, getTransaction, type NewElection } from "../../api/server";
 import type { Candidate } from "../../api/types";
 import { parsePublicKey } from "../../crypto/publicKey";
+import { forgetRequestKey, requestKey } from "../../lib/requestKey";
 import { waitFor } from "../../lib/waitFor";
 import { LoadError, Loading, Notice } from "../../ui/Feedback";
 
@@ -102,19 +103,14 @@ export function NewElectionPage() {
   const [chosen, setChosen] = useState<string[]>([]);
   const [formError, setFormError] = useState("");
   const [openedAt] = useState(Date.now);
-  // Same content, same key: a retry can never create a second election.
-  const attempt = useRef({ content: "", key: "" });
 
   const publish = useMutation({
     mutationFn: async (election: NewElection) => {
-      const content = JSON.stringify(election);
-      if (attempt.current.content !== content) attempt.current = { content, key: crypto.randomUUID() };
-      const { operationId } = await createElection(election, attempt.current.key);
+      // Same content, same key, even after a reload: a resend can never create a second election.
+      const { operationId } = await createElection(election, requestKey("election", election));
       const result = await waitFor(() => getTransaction(operationId));
-      if (result.state === "failed") {
-        attempt.current = { content: "", key: "" };
-        throw new Error(`The chain refused the election: ${result.errorMessage ?? "unknown reason"}.`);
-      }
+      if (result.state === "failed") throw new Error(`The chain refused the election: ${result.errorMessage ?? "unknown reason"}.`);
+      forgetRequestKey("election");
       return result.resourceId;
     },
     onSuccess: async (id) => {
