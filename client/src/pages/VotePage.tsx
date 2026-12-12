@@ -22,6 +22,9 @@ const STEPS: [Step, string][] = [
 const REFUSED: Record<string, string> = {
   ALREADY_VOTED: "A ballot was already cast with this passphrase. Each passphrase votes once.",
   IDEMPOTENCY_CONFLICT: "A ballot was already cast with this passphrase. Each passphrase votes once.",
+  NOT_MEMBER: "This passphrase is not on the voter list of this election.",
+  INVALID_BALLOT_PROOF: "The ballot failed its checks and was not recorded. Reload the page and try again.",
+  VOTING_CLOSED: "Voting is closed.",
   RATE_LIMITED: "Too many attempts. Wait a minute and try again.",
 };
 
