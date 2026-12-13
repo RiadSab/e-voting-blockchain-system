@@ -10,6 +10,11 @@
 export function ballot_digest(ctx_json: string, ballot_json: string): string;
 
 /**
+ * Why a ballot is invalid, naming the failing slot, or `None` when it is valid.
+ */
+export function ballot_problem(ctx_json: string, ballot_json: string, pk_hex: string): string | undefined;
+
+/**
  * Re-shape a ballot JSON into the contract-ABI view (`submitVote` arguments).
  */
 export function ballot_to_abi(ballot_json: string): string;
@@ -22,11 +27,21 @@ export function ballot_to_abi(ballot_json: string): string;
 export function encrypt_ballot(ctx_json: string, choice: number, pk_hex: string): string;
 
 /**
+ * Adds the ballots slot by slot: the encrypted total per candidate, as a JSON array of ciphertexts.
+ */
+export function fold_ballots(num_candidates: number, ballots_json: string): string;
+
+/**
  * Library / protocol identification, as JSON.
  */
 export function spec(): string;
 
 export function start(): void;
+
+/**
+ * Why a published result does not follow from the encrypted totals, or `None` when it does.
+ */
+export function tally_problem(ctx_json: string, pk_hex: string, totals_json: string, result_json: string): string | undefined;
 
 /**
  * Verify a ballot JSON completely (shape, every 0/1 OR-proof, sum-to-1).
@@ -39,10 +54,13 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly ballot_digest: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly ballot_problem: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly ballot_to_abi: (a: number, b: number) => [number, number, number, number];
     readonly encrypt_ballot: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly fold_ballots: (a: number, b: number, c: number) => [number, number, number, number];
     readonly spec: () => [number, number];
     readonly start: () => void;
+    readonly tally_problem: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly verify_ballot: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;

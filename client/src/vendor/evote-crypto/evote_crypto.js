@@ -33,6 +33,32 @@ export function ballot_digest(ctx_json, ballot_json) {
 }
 
 /**
+ * Why a ballot is invalid, naming the failing slot, or `None` when it is valid.
+ * @param {string} ctx_json
+ * @param {string} ballot_json
+ * @param {string} pk_hex
+ * @returns {string | undefined}
+ */
+export function ballot_problem(ctx_json, ballot_json, pk_hex) {
+    const ptr0 = passStringToWasm0(ctx_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(ballot_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(pk_hex, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.ballot_problem(ptr0, len0, ptr1, len1, ptr2, len2);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    let v4;
+    if (ret[0] !== 0) {
+        v4 = getStringFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    }
+    return v4;
+}
+
+/**
  * Re-shape a ballot JSON into the contract-ABI view (`submitVote` arguments).
  * @param {string} ballot_json
  * @returns {string}
@@ -91,6 +117,33 @@ export function encrypt_ballot(ctx_json, choice, pk_hex) {
 }
 
 /**
+ * Adds the ballots slot by slot: the encrypted total per candidate, as a JSON array of ciphertexts.
+ * @param {number} num_candidates
+ * @param {string} ballots_json
+ * @returns {string}
+ */
+export function fold_ballots(num_candidates, ballots_json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(ballots_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fold_ballots(num_candidates, ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Library / protocol identification, as JSON.
  * @returns {string}
  */
@@ -109,6 +162,35 @@ export function spec() {
 
 export function start() {
     wasm.start();
+}
+
+/**
+ * Why a published result does not follow from the encrypted totals, or `None` when it does.
+ * @param {string} ctx_json
+ * @param {string} pk_hex
+ * @param {string} totals_json
+ * @param {string} result_json
+ * @returns {string | undefined}
+ */
+export function tally_problem(ctx_json, pk_hex, totals_json, result_json) {
+    const ptr0 = passStringToWasm0(ctx_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(pk_hex, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(totals_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ptr3 = passStringToWasm0(result_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len3 = WASM_VECTOR_LEN;
+    const ret = wasm.tally_problem(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    let v5;
+    if (ret[0] !== 0) {
+        v5 = getStringFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    }
+    return v5;
 }
 
 /**
