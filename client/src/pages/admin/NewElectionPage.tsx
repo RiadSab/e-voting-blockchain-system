@@ -97,15 +97,16 @@ function KeyFields({ onProblem }: { onProblem: (problem: string) => void }) {
   return (
     <fieldset>
       <legend>Election public key</legend>
-      <div className="form-grid">
+      <div className="stack fill">
         {(["x", "y"] as const).map((axis) => (
-          <div className="field" key={axis}>
+          <div className="field fill" key={axis}>
             <label htmlFor={`publicKey${axis.toUpperCase()}`}>{axis}</label>
             <input
               id={`publicKey${axis.toUpperCase()}`}
               name={`publicKey${axis.toUpperCase()}`}
               ref={fields[axis]}
               onPaste={paste}
+              className="coordinate"
               placeholder="0x…"
               autoComplete="off"
               spellCheck={false}

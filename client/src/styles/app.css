@@ -514,6 +514,10 @@ textarea {
   resize: vertical;
 }
 
+input.coordinate {
+  font: 500 0.8125rem/1.5 var(--font-mono);
+}
+
 input:focus-visible,
 textarea:focus-visible {
   border-color: var(--primary);
