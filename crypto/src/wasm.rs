@@ -22,7 +22,10 @@ use crate::ctx::ElectionContext;
 use crate::curve::{hex32, point_from_hex};
 use crate::digest::ballot_digest as ballot_digest_core;
 use crate::error::CryptoError;
-use crate::json::{ballot_from_json, ballot_to_json, FlexUint};
+use crate::json::{
+    ballot_from_json, ballot_to_json, BallotJson, CiphertextJson, FlexUint, TallyResultJson,
+};
+use crate::tally::{fold_ballots as fold_ballots_core, verify_tally};
 use crate::wire::WIRE_VERSION;
 use crate::SPEC_ID;
 
@@ -101,4 +104,60 @@ pub fn ballot_digest(ctx_json: &str, ballot_json: &str) -> Result<String, JsErro
     let (ctx, _) = parse_ctx(ctx_json)?;
     let ballot = ballot_from_json(ballot_json).map_err(js)?;
     Ok(hex32(&ballot_digest_core(&ctx.election_id, &ballot.slots)))
+}
+
+/// Why a ballot is invalid, naming the failing slot, or `None` when it is valid.
+#[wasm_bindgen]
+pub fn ballot_problem(
+    ctx_json: &str,
+    ballot_json: &str,
+    pk_hex: &str,
+) -> Result<Option<String>, JsError> {
+    let (ctx, n) = parse_ctx(ctx_json)?;
+    let pk = point_from_hex(pk_hex).map_err(js)?;
+    let ballot = ballot_from_json(ballot_json).map_err(js)?;
+    Ok(verify_ballot_core(&ctx, n, &ballot, &pk)
+        .err()
+        .map(|e| e.to_string()))
+}
+
+/// Adds the ballots slot by slot: the encrypted total per candidate, as a JSON array of ciphertexts.
+#[wasm_bindgen]
+pub fn fold_ballots(num_candidates: usize, ballots_json: &str) -> Result<String, JsError> {
+    let ballots: Vec<BallotJson> = serde_json::from_str(ballots_json)
+        .map_err(|e| JsError::new(&format!("ballots JSON: {e}")))?;
+    let ballots = ballots
+        .iter()
+        .map(BallotJson::to_ballot)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(js)?;
+    let totals =
+        fold_ballots_core(&ballots, num_candidates).map_err(|e| JsError::new(&e.to_string()))?;
+    let totals: Vec<CiphertextJson> = totals.iter().map(CiphertextJson::from_ciphertext).collect();
+    Ok(serde_json::to_string(&totals).expect("ciphertexts serialize"))
+}
+
+/// Why a published result does not follow from the encrypted totals, or `None` when it does.
+#[wasm_bindgen]
+pub fn tally_problem(
+    ctx_json: &str,
+    pk_hex: &str,
+    totals_json: &str,
+    result_json: &str,
+) -> Result<Option<String>, JsError> {
+    let (ctx, _) = parse_ctx(ctx_json)?;
+    let pk = point_from_hex(pk_hex).map_err(js)?;
+    let totals: Vec<CiphertextJson> = serde_json::from_str(totals_json)
+        .map_err(|e| JsError::new(&format!("totals JSON: {e}")))?;
+    let totals = totals
+        .iter()
+        .map(CiphertextJson::to_ciphertext)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(js)?;
+    let result: TallyResultJson = serde_json::from_str(result_json)
+        .map_err(|e| JsError::new(&format!("result JSON: {e}")))?;
+    let result = result.to_result().map_err(js)?;
+    Ok(verify_tally(&ctx, &pk, &totals, &result)
+        .err()
+        .map(|e| e.to_string()))
 }
