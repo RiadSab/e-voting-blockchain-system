@@ -94,6 +94,20 @@ function Report({ record, verification }: { record: PublicRecord; verification: 
             </li>
           ))}
         </ol>
+        {record.result && (
+          <dl className="facts">
+            <dt>Published in</dt>
+            <dd>
+              <code>{record.result.txHash}</code>
+            </dd>
+            <dt>Audit file</dt>
+            <dd>
+              <a href={`${config.ipfsGateway}/${record.result.cid}`}>
+                <code>{record.result.cid}</code>
+              </a>
+            </dd>
+          </dl>
+        )}
         {counts && (
           <dl className="facts">
             {counts.map((count, slot) => (
