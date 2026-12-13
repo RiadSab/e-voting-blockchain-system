@@ -1,5 +1,5 @@
 import express, { Express } from "express"
-import { MembersReq, ProofReq, SnapshotReq } from "./merkleDto"
+import { MembersReq, SnapshotReq } from "./merkleDto"
 import { MerkleService } from "./service"
 
 export class MerkleController {
@@ -63,28 +63,6 @@ export class MerkleController {
         const details = err?.details
         const msg = err?.message ?? "Internal error"
         if (details) return res.status(500).json({ error: msg, details })
-        return res.status(500).json({ error: msg })
-      }
-    })
-
-    this.app.post("/internal/groups/merkle-proof", async (req, res) => {
-      const parsed = ProofReq.safeParse(req.body)
-      if (!parsed.success) return res.status(400).json(parsed.error.flatten())
-
-      const { semaphoreAddress, groupId } = parsed.data
-      const identityCommitment = parsed.data.identityCommitment
-
-      try {
-        const proof = await this.service.getMerkleProof(
-          semaphoreAddress,
-          groupId,
-          identityCommitment
-        )
-        return res.json(proof)
-      } catch (err: any) {
-        const msg = err?.message ?? "Internal error"
-        if (msg === "Snapshot not found") return res.status(404).json({ error: msg })
-        if (msg === "Commitment not found") return res.status(404).json({ error: msg })
         return res.status(500).json({ error: msg })
       }
     })

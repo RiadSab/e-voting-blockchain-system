@@ -1,12 +1,5 @@
 import { z } from "zod"
 
-
-export const ProofReq = z.object({
-  semaphoreAddress: z.string().startsWith("0x"),
-  groupId: z.string(),
-  identityCommitment: z.string()
-})
-
 export const MembersReq = z.object({
   semaphoreAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
   groupId: z.string().regex(/^[0-9]{1,78}$/)
