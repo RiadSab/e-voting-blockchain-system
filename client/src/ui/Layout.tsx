@@ -15,6 +15,7 @@ function Shell({ nav, aside }: { nav?: ReactNode; aside: ReactNode }) {
           </NavLink>
           <nav className="nav" aria-label="Main">
             <NavLink to="/elections">Elections</NavLink>
+            <a href="/verify">Verify</a>
             {nav}
           </nav>
           <div className="account">{aside}</div>

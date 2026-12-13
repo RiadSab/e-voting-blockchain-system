@@ -54,6 +54,9 @@ function Outcome({ election }: { election: Election }) {
       <section className="stack">
         <p>Published {formatDate(tally.data.publishedAt)}. Read directly from the election contract.</p>
         <Counts election={election} counts={tally.data.counts} />
+        <Link className="button ghost" to={`/verify/${election.contractAddress}`}>
+          Verify this election yourself
+        </Link>
       </section>
     );
 
