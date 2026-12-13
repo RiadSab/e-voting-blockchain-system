@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/auth";
 import type { Election } from "../api/types";
 import { config } from "../config";
 import { formatDate, formatDay, nextChange, phaseAt, type Phase } from "../lib/phase";
@@ -17,11 +18,14 @@ const ACTION_TEXT: Record<Phase, string> = {
 
 function Action({ election, phase }: { election: Election; phase: Phase }) {
   const path = `/elections/${election.id}`;
+  const { status, roles } = useAuth();
+  const isOtherAccount = status === "signedIn" && !roles.includes("VOTER");
   return (
     <section className="panel">
       <h2>{nextChange(election, useNow())}</h2>
       <p>{ACTION_TEXT[phase]}</p>
-      {phase === "registration" && (
+      {phase === "registration" && isOtherAccount && <p className="small">Only voter accounts can register.</p>}
+      {phase === "registration" && !isOtherAccount && (
         <Link className="button" to={`${path}/register`}>
           Register to vote
         </Link>
