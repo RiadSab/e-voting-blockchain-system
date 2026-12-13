@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createElection, getCandidates, getTransaction, type NewElection } from "../../api/server";
 import type { Candidate } from "../../api/types";
-import { parsePublicKey } from "../../crypto/publicKey";
+import { isCoordinate, readCoordinate } from "../../crypto/publicKey";
 import { forgetRequestKey, requestKey } from "../../lib/requestKey";
 import { waitFor } from "../../lib/waitFor";
 import { LoadError, Loading, Notice } from "../../ui/Feedback";
@@ -76,13 +76,60 @@ function Slots({ candidates, chosen, onChange }: {
   );
 }
 
+// Pasting the whole keygen output into either field fills both.
+function KeyFields({ onProblem }: { onProblem: (problem: string) => void }) {
+  const fields = { x: useRef<HTMLInputElement>(null), y: useRef<HTMLInputElement>(null) };
+
+  function paste(event: ClipboardEvent<HTMLInputElement>) {
+    const text = event.clipboardData.getData("text");
+    if (/\bsk\b/i.test(text)) {
+      event.preventDefault();
+      onProblem("This contains the secret key. Copy only the x and y lines.");
+      return;
+    }
+    const found = { x: readCoordinate(text, "x"), y: readCoordinate(text, "y") };
+    if (!found.x && !found.y) return;
+    event.preventDefault();
+    for (const axis of ["x", "y"] as const) if (found[axis]) fields[axis].current!.value = found[axis];
+    onProblem("");
+  }
+
+  return (
+    <fieldset>
+      <legend>Election public key</legend>
+      <div className="form-grid">
+        {(["x", "y"] as const).map((axis) => (
+          <div className="field" key={axis}>
+            <label htmlFor={`publicKey${axis.toUpperCase()}`}>{axis}</label>
+            <input
+              id={`publicKey${axis.toUpperCase()}`}
+              name={`publicKey${axis.toUpperCase()}`}
+              ref={fields[axis]}
+              onPaste={paste}
+              placeholder="0x…"
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
+          </div>
+        ))}
+      </div>
+      <small>
+        Run <code>tally-cli keygen</code> offline and copy the x and y it prints. Pasting both lines fills both fields. Never
+        paste the key file.
+      </small>
+    </fieldset>
+  );
+}
+
 function readForm(form: FormData, candidateIds: string[]): NewElection {
   const text = (name: string) => String(form.get(name)).trim();
   const [registrationStart, registrationEnd, votingStart, votingEnd] = DATES.map(([name]) => toSeconds(text(name)));
   if (candidateIds.length < 2) throw new Error("Choose at least two candidates.");
   if (!(registrationStart < registrationEnd && registrationEnd <= votingStart && votingStart < votingEnd))
     throw new Error("Put the dates in order: registration opens, closes, then voting opens, closes.");
-  const { x, y } = parsePublicKey(text("publicKey"));
+  const [x, y] = [text("publicKeyX"), text("publicKeyY")];
+  if (!isCoordinate(x) || !isCoordinate(y)) throw new Error("Enter both coordinates of the public key, each starting with 0x.");
   const minimumAge = Number(text("minimumAge"));
   if (!Number.isInteger(minimumAge) || minimumAge < 0 || minimumAge > 120) throw new Error("Enter a minimum age between 0 and 120.");
   return {
@@ -163,13 +210,7 @@ export function NewElectionPage() {
           <input id="minimumAge" name="minimumAge" type="number" min={0} max={120} defaultValue={18} required />
           <small>Checked on the voter's ID card, at the date voting opens.</small>
         </div>
-        <div className="field">
-          <label htmlFor="publicKey">Election public key</label>
-          <textarea id="publicKey" name="publicKey" rows={3} spellCheck={false} placeholder={"x: 0x…\ny: 0x…"} required />
-          <small>
-            Run <code>tally-cli keygen</code> offline and paste the x and y lines. Never paste the key file.
-          </small>
-        </div>
+        <KeyFields onProblem={setFormError} />
         {problem && <Notice tone="danger">{problem}</Notice>}
         <div className="row">
           <button className="button" disabled={publish.isPending}>

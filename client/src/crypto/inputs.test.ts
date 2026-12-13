@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { pickPositions, toCommitment } from "./passphrase";
-import { parsePublicKey } from "./publicKey";
+import { isCoordinate, readCoordinate } from "./publicKey";
 
 test("the same words give the same identity, whatever the spacing or case", () => {
   expect(toCommitment("  Alpha  beta\ngamma ")).toBe(toCommitment("alpha beta gamma"));
@@ -13,13 +13,15 @@ test("asks for distinct positions in order", () => {
   expect(positions.every((p) => p >= 0 && p < 12)).toBe(true);
 });
 
-test("reads the key printed by tally-cli, or as JSON", () => {
-  const key = { x: "0x0a", y: "0x0b" };
-  expect(parsePublicKey("public key:\n  x: 0x0a\n  y: 0x0b")).toEqual(key);
-  expect(parsePublicKey(JSON.stringify(key))).toEqual(key);
+test("reads each coordinate printed by tally-cli, or as JSON", () => {
+  const printed = "public key:\n  x: 0x0a\n  y: 0x0b";
+  expect([readCoordinate(printed, "x"), readCoordinate(printed, "y")]).toEqual(["0x0a", "0x0b"]);
+  expect(readCoordinate(JSON.stringify({ x: "0x0a" }), "x")).toBe("0x0a");
+  expect(readCoordinate("y: 0x0b", "x")).toBeUndefined();
 });
 
-test("refuses the secret key file", () => {
-  expect(() => parsePublicKey('{"sk":"0x01","pk":{"x":"0x0a","y":"0x0b"}}')).toThrow(/secret key/);
-  expect(() => parsePublicKey("hello")).toThrow(/x and y/);
+test("accepts only 0x coordinates of up to 32 bytes", () => {
+  expect(isCoordinate("0x0a")).toBe(true);
+  expect(isCoordinate("0a")).toBe(false);
+  expect(isCoordinate(`0x${"f".repeat(65)}`)).toBe(false);
 });
