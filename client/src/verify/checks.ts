@@ -94,7 +94,9 @@ export async function verifyRecord(
     problems.length ? "fail" : "ok",
     problems.length
       ? list(problems)
-      : `All ${plural(record.ballots.length, "ballot")} hold one vote for one candidate, proven without decrypting them.`,
+      : record.ballots.length === 0
+        ? "No ballot has been cast yet."
+        : `All ${plural(record.ballots.length, "ballot")} hold one vote for one candidate, proven without decrypting them.`,
   );
 
   const nullifiers = new Set(record.ballots.map((b) => b.nullifier));
@@ -109,7 +111,9 @@ export async function verifyRecord(
     missing.length ? "fail" : "ok",
     missing.length
       ? list(missing)
-      : `${plural(record.ballotCount, "ballot")} from ${plural(record.ballots.length, "different voter")}, out of ${record.registered} registered.`,
+      : record.ballots.length === 0
+        ? `No ballot yet, out of ${plural(record.registered, "registered voter")}.`
+        : `${plural(record.ballotCount, "ballot")} from ${plural(record.ballots.length, "different voter")}, out of ${record.registered} registered.`,
   );
 
   const ballots: BallotJson[] = record.ballots.map((b) => b.ballot);
@@ -127,7 +131,7 @@ export async function verifyRecord(
   const { result } = record;
   if (!result) {
     const open = record.now <= record.votingEnd;
-    add("result", "The result is correct", "skip", open ? "Voting is still open." : "The result has not been published yet.");
+    add("result", "The result is correct", "skip", open ? "Voting has not ended yet." : "The result has not been published yet.");
     add("bundle", "The audit file matches", "skip", "Published with the result.");
     return { checks, invalidBallots };
   }
