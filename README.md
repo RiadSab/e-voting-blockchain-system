@@ -77,6 +77,18 @@ After voting closes, whoever holds the election key counts the votes. The key ne
 
    This pins the bundle to IPFS and sends the result through the relayer. The contract accepts it only if the proofs match the ballots it counted.
 
+## Check an election
+
+Anyone can re-check an election at `/verify/<contract address>`, or from the "Verify this election yourself" link on its results. The page reads only the blockchain and IPFS, not the organiser's server, and checks:
+
+- the contract comes from the official factory;
+- the description file matches its fingerprint on chain;
+- every ballot's proofs are valid, none is missing and no voter counts twice;
+- the ballots add up to the contract's encrypted totals;
+- the result's decryption proofs, and the audit file on IPFS.
+
+A voter can also paste the receipt shown after voting to confirm their ballot was counted.
+
 ## Status
 
 This is a learning project, not ready for real elections. The contracts check every ballot and accept only a proven result, but whoever holds the election key could also decrypt a single ballot.
