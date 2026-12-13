@@ -1,7 +1,8 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 
 // No sign-in code here: this page must not know who is voting.
 export function AnonymousLayout() {
+  const verifying = useMatch("/verify/*");
   return (
     <>
       <header className="header">
@@ -10,7 +11,7 @@ export function AnonymousLayout() {
             <img src="/favicon.svg" alt="" />
             E-Vote
           </a>
-          <span className="account">Private voting, no account used</span>
+          <span className="account">{verifying ? "Public check, open to anyone" : "Private voting, no account used"}</span>
         </div>
       </header>
       <main>
