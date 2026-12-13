@@ -714,6 +714,60 @@ legend {
   background: var(--primary);
 }
 
+.checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--border);
+}
+
+.checks li {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 0.75rem;
+}
+
+.checks li + li {
+  border-top: 1px solid var(--border);
+}
+
+.checks strong {
+  color: var(--heading);
+  font-weight: 500;
+}
+
+.checks p {
+  font-size: 0.9375rem;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--body);
+  font-weight: 700;
+}
+
+.checks [data-status="ok"] .mark {
+  background: var(--success-wash);
+  color: var(--success);
+}
+
+.checks [data-status="fail"] .mark {
+  background: var(--danger-wash);
+  color: var(--danger);
+}
+
+.checks [data-status="warn"] .mark {
+  background: var(--warning-wash);
+  color: var(--warning);
+}
+
 @keyframes spin {
   to {
     rotate: 1turn;

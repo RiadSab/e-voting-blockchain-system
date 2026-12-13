@@ -5,6 +5,7 @@ export const router = createBrowserRouter([
   {
     lazy: async () => ({ Component: (await import("./ui/AnonymousLayout")).AnonymousLayout }),
     children: [
+      { path: "/verify/:address?", lazy: async () => ({ Component: (await import("./pages/VerifyPage")).VerifyPage }) },
       {
         path: "/elections/:id/vote",
         lazy: async () => ({ Component: (await import("./pages/VotePage")).VotePage }),

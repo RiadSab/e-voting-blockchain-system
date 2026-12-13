@@ -19,7 +19,7 @@ export default defineConfig([
   },
   {
     // Voting must stay anonymous: nothing here may reach a login token.
-    files: ["src/pages/VotePage.tsx", "src/crypto/**", "src/api/{http,catalog,relay,members,chain}.ts"],
+    files: ["src/pages/VotePage.tsx", "src/pages/VerifyPage.tsx", "src/verify/**", "src/crypto/**", "src/api/{http,catalog,relay,members,chain}.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["**/auth/*", "**/api/server"] }],
     },
