@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 import { beforeAll, expect, test } from "vitest";
 import fixture from "../../../contracts/test/fixtures/election.json";
 import { ballot_problem, fold_ballots, initSync, tally_problem } from "../vendor/evote-crypto/evote_crypto";
+import { validateBundle } from "./bundle";
 import { verifyRecord, type Crypto } from "./checks";
 import { toBallot, type CiphertextJson } from "./format";
 import type { PublicRecord } from "./record";
@@ -40,8 +41,7 @@ function honestRecord(): PublicRecord {
     proofs: fixture.tally.decryptionProofs as never,
   };
   const metadata = bytes({ candidates: [{}, {}, {}], publicKey: fixture.publicKey });
-  const bundle = bytes({ ballots: ballots.map((b) => b.ballot), tally: json });
-  return {
+  const record: PublicRecord = {
     address: fixture.electionAddress as Hex,
     chainId: 31337,
     electionId: 1n,
@@ -56,8 +56,15 @@ function honestRecord(): PublicRecord {
     ballots,
     readProblems: [],
     totals,
-    result: { txHash: "0xabc", json, finalTally: [1n, 2n, 0n], cid: "bafybundle", bundleHash: hash(bundle), bundle },
   };
+  const finalTally = [1n, 2n, 0n];
+  const file = bytes({
+    version: 1, type: "evote-audit-bundle", spec: "EVOTE/BN254/v1",
+    election: { chainId: "31337", electionAddress: record.address, electionId: "1", numCandidates: 3, publicKey: record.publicKey },
+    aggregate: totals, ballots: ballots.map((b) => b.ballot), tally: json,
+  });
+  record.result = { txHash: "0xabc", json, finalTally, cid: "bafybundle", audit: validateBundle(file, hash(file), record, finalTally) };
+  return record;
 }
 
 const statuses = async (record: PublicRecord) =>
@@ -103,17 +110,35 @@ test("a voter counted twice fails", async () => {
 test("a count that differs from the proofs fails", async () => {
   expect((await statuses({ ...honestRecord(), result: { ...honestRecord().result!, finalTally: [2n, 1n, 0n] } })).result).toBe("fail");
   const wrongProof = honestRecord();
-  wrongProof.result!.json.counts = [2, 1, 0];
+  wrongProof.result!.json!.counts = [2, 1, 0];
   expect((await statuses(wrongProof)).result).toBe("fail");
 });
 
-test("a changed audit file fails, an unreachable one is only a warning", async () => {
+test("decryption proofs can be checked using chain counts held as decimal strings", async () => {
+  const record = honestRecord();
+  record.result!.json!.counts = record.result!.finalTally.map(String);
+  expect((await statuses(record)).result).toBe("ok");
+});
+
+test("a changed audit file is rejected before its contents are used", async () => {
   const changed = honestRecord();
-  changed.result!.bundle = bytes({ ballots: [], tally: changed.result!.json });
+  const file = bytes({ ballots: [], tally: changed.result!.json });
+  expect(() => validateBundle(file, hash(bytes({})), changed, changed.result!.finalTally)).toThrow(/fingerprint/);
+  changed.result!.audit!.ballots.pop();
   expect((await statuses(changed)).bundle).toBe("fail");
   const offline = honestRecord();
-  offline.result = { ...offline.result!, bundle: undefined, bundleError: "IPFS is not reachable" };
+  offline.result = { ...offline.result!, audit: undefined, bundleIssue: { status: "warn", detail: "IPFS is not reachable" } };
   expect((await statuses(offline)).bundle).toBe("warn");
+});
+
+test("a history gap can use the audit proofs but cannot confirm individual receipts", async () => {
+  const record = honestRecord();
+  record.ballots = [];
+  record.historyWarning = "Vote history was unavailable.";
+  const result = await statuses(record);
+  expect(result).toEqual({ contract: "ok", description: "ok", ballots: "ok", complete: "warn", totals: "ok", result: "ok", bundle: "ok" });
+  record.result!.audit!.ballots[0].orProofs[0].b0.z = "0x0";
+  expect((await statuses(record)).ballots).toBe("fail");
 });
 
 test("before the result, the last two checks wait", async () => {

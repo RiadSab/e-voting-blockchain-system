@@ -28,7 +28,12 @@ export interface BallotJson {
 export interface ResultJson {
   shares: { x: Hex32; y: Hex32 }[];
   proofs: CpProofJson[];
-  counts: number[];
+  counts: (number | string)[];
+}
+
+// Rust expects JSON integers; chain counts are held as decimal strings to preserve precision.
+export function tallyProofInput({ counts, shares, proofs }: ResultJson): string {
+  return `{"counts":[${counts.join(",")}],"shares":${JSON.stringify(shares)},"proofs":${JSON.stringify(proofs)}}`;
 }
 
 type CpProof = { a1x: bigint; a1y: bigint; a2x: bigint; a2y: bigint; c: bigint; z: bigint };
@@ -65,7 +70,7 @@ export const toBallot = (
 // Compares two JSON values, reading every 0x-hex string as a number.
 export function sameValues(a: unknown, b: unknown): boolean {
   const normal = (v: unknown): unknown =>
-    typeof v === "string" && /^0x[0-9a-fA-F]*$/.test(v) ? BigInt(v).toString()
+    typeof v === "string" && /^0x[0-9a-fA-F]+$/.test(v) ? BigInt(v).toString()
       : typeof v === "number" || typeof v === "bigint" ? String(v)
       : Array.isArray(v) ? v.map(normal)
       : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y)).map(([k, x]) => [k, normal(x)]))

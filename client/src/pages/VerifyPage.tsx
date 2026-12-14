@@ -33,6 +33,8 @@ function Summary({ checks }: { checks: Check[] }) {
 function Receipt({ record, verification }: { record: PublicRecord; verification: Verification }) {
   const [answer, setAnswer] = useState<{ tone: "success" | "danger"; text: string }>();
 
+  if (record.historyWarning) return <Notice tone="warning">Receipt checks need the complete vote history from the chain.</Notice>;
+
   function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const hash = String(new FormData(event.currentTarget).get("receipt")).trim().toLowerCase();
@@ -40,7 +42,7 @@ function Receipt({ record, verification }: { record: PublicRecord; verification:
     const ballot = record.ballots.find((b) => b.txHash.toLowerCase() === hash);
     if (!ballot) return setAnswer({ tone: "danger", text: "No ballot of this election has this receipt." });
     if (verification.invalidBallots.includes(ballot.txHash)) return setAnswer({ tone: "danger", text: "This ballot was found, but its proofs are invalid." });
-    setAnswer({ tone: "success", text: "Your ballot is in the count, and its proofs are valid. Nobody can see whom it is for." });
+    setAnswer({ tone: "success", text: "Your ballot was found on chain, and its proofs are valid." });
   }
 
   return (
@@ -61,7 +63,7 @@ function Receipt({ record, verification }: { record: PublicRecord; verification:
 
 function Report({ record, verification }: { record: PublicRecord; verification: Verification }) {
   const { title, candidates } = describe(record);
-  const counts = record.result?.json.counts;
+  const counts = record.result?.json?.counts;
   const download = () => {
     const report = {
       election: record.address,
@@ -96,10 +98,10 @@ function Report({ record, verification }: { record: PublicRecord; verification: 
         </ol>
         {record.result && (
           <dl className="facts">
-            <dt>Published in</dt>
-            <dd>
-              <code>{record.result.txHash}</code>
-            </dd>
+            {record.result.txHash && <>
+              <dt>Published in</dt>
+              <dd><code>{record.result.txHash}</code></dd>
+            </>}
             <dt>Audit file</dt>
             <dd>
               <a href={`${config.ipfsGateway}/${record.result.cid}`}>
@@ -128,7 +130,7 @@ function Report({ record, verification }: { record: PublicRecord; verification: 
         <ul className="small">
           <li>That every registered voter had the right to vote. Admission is decided by the organiser.</li>
           <li>That nobody decrypted a single ballot in private. Whoever holds the election key could.</li>
-          <li>That this checker has no bugs. It shares its cryptography with the code that made the proofs.</li>
+          <li>That a voter was free to choose. Someone could watch them vote or demand their passphrase.</li>
         </ul>
       </section>
     </>

@@ -25,7 +25,7 @@ onmessage = async ({ data: address }: MessageEvent<Address>) => {
   try {
     const [record] = await Promise.all([readRecord(address, (step) => send({ step })), init()]);
     send({ step: "Checking every ballot" });
-    const total = record.ballots.length;
+    const total = record.historyWarning ? record.result?.audit?.ballots.length ?? 0 : record.ballots.length;
     const verification = await verifyRecord(record, crypto, (done) => {
       if (done === total || done % 25 === 0) send({ ballots: { done, total } });
     });
