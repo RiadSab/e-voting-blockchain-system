@@ -38,7 +38,7 @@ export function CardStep({ electionId, onAccepted }: { electionId: string; onAcc
     <section className="stack">
       <h2>1. Scan your ID card</h2>
       <p>The card proves who you are and that you may vote in this election. Only a protected code of its number is kept.</p>
-      <label className="button ghost">
+      <label className="button ghost scan-card">
         {state === "checking" ? "Reading the card…" : "Scan card"}
         <input type="file" accept="application/json,.json" className="visually-hidden" onChange={scan} disabled={state === "checking"} />
       </label>

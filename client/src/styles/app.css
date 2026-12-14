@@ -566,6 +566,28 @@ legend {
   cursor: pointer;
 }
 
+.ballot-choices {
+  width: 100%;
+  min-inline-size: 0;
+}
+
+.choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scan-card:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.receipt {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+
 .choice:hover {
   border-color: var(--primary-soft);
 }
@@ -730,6 +752,11 @@ legend {
   display: flex;
   gap: 1rem;
   padding: 1rem 0.75rem;
+}
+
+.checks li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .checks li + li {

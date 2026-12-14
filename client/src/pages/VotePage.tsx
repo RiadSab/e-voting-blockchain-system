@@ -62,7 +62,7 @@ function Receipt({ election, txHash }: { election: Election; txHash: string }) {
     <section className="stack">
       <Notice tone="success">Your ballot is recorded.</Notice>
       <p>This receipt shows that a ballot was accepted. It does not show who you voted for.</p>
-      <dl className="facts">
+      <dl className="facts receipt">
         <dt>Transaction</dt>
         <dd>
           <code>{txHash}</code>
@@ -107,7 +107,7 @@ function Ballot({ election }: { election: Election }) {
     <>
       {step && <Progress current={step} />}
       <form className="form" onSubmit={submit} hidden={Boolean(step)}>
-        <fieldset>
+        <fieldset className="ballot-choices">
           <legend>Choose one candidate</legend>
           {election.candidates.map((candidate, slot) => (
             <label className="choice" key={candidate.id}>
