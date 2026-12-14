@@ -1,0 +1,20 @@
+services:
+  anvil:
+    ports: !override ["127.0.0.1:18545:8545"]
+  app-db:
+    ports: !override ["127.0.0.1:15432:5432"]
+  ipfs:
+    ports: !override ["127.0.0.1:18080:8080", "127.0.0.1:15001:5001"]
+    volumes: !override ["ipfs_data:/data/ipfs"]
+  keycloak:
+    environment:
+      KC_HOSTNAME: http://localhost:18082
+    ports: !override ["127.0.0.1:18082:8080"]
+  merkle:
+    ports: !override ["127.0.0.1:14000:4000"]
+  relayer:
+    env_file: !reset []
+    environment:
+      FACTORY_ADDRESS: ${VITE_FACTORY_ADDRESS}
+      TX_PRIVATE_KEY: ${E2E_ANVIL_KEY}
+    ports: !override ["127.0.0.1:14002:4002"]

@@ -1,0 +1,60 @@
+name: Election end to end
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  election:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      E2E_OUTPUT_DIR: ${{ runner.temp }}/evote-report
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            tally/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - name: Install Semaphore contract dependencies
+        working-directory: contracts/lib/semaphore
+        run: node .yarn/releases/yarn-4.1.0.cjs workspaces focus --production semaphore-contracts
+      - name: Install the tally runner
+        working-directory: tally
+        run: npm ci
+      - name: Install the client and browser
+        working-directory: client
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run an election from a clean stack
+        run: infra/e2e.sh
+      - name: Upload the public verification report and local service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: election-report
+          path: |
+            ${{ env.E2E_OUTPUT_DIR }}/*.log
+            ${{ env.E2E_OUTPUT_DIR }}/verification.json
+          if-no-files-found: ignore
+          retention-days: 7
