@@ -35,7 +35,6 @@ logging:
     root: INFO
     org.springframework.data.jpa: DEBUG
     org.hibernate.sql: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
     org.springframework.jdbc.datasource: DEBUG
     org.springframework.boot: DEBUG
 web3j:
