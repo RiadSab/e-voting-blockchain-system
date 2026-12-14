@@ -12,8 +12,6 @@ jobs:
   election:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      E2E_OUTPUT_DIR: ${{ runner.temp }}/evote-report
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +45,8 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
       - name: Run an election from a clean stack
+        env:
+          E2E_OUTPUT_DIR: ${{ runner.temp }}/evote-report
         run: infra/e2e.sh
       - name: Upload the public verification report and local service logs
         if: always()
@@ -54,7 +54,7 @@ jobs:
         with:
           name: election-report
           path: |
-            ${{ env.E2E_OUTPUT_DIR }}/*.log
-            ${{ env.E2E_OUTPUT_DIR }}/verification.json
+            ${{ runner.temp }}/evote-report/*.log
+            ${{ runner.temp }}/evote-report/verification.json
           if-no-files-found: ignore
           retention-days: 7
