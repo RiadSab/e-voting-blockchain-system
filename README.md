@@ -1,8 +1,8 @@
 # E-Vote
 
-E-Vote is a web app for running small elections, such as a student council or an association, where the vote stays private and the count is public.
+E-Vote is a learning project for running small demo elections with encrypted ballots and a publicly verifiable count.
 
-Voters register with an account, then vote without it. Their browser encrypts the ballot and proves they are on the voter list without saying who they are. Ballots are stored on an Ethereum-compatible blockchain, so a recorded ballot cannot be changed or removed, and nobody can vote twice.
+Voters register with an account, then vote anonymously. Their browser encrypts the ballot and proves membership in the voter list without revealing the voter's identity. The contract checks every ballot and accepts one ballot per registered voting credential. The registrar is trusted to admit eligible voters.
 
 ## How it works
 
@@ -26,11 +26,11 @@ Voters register with an account, then vote without it. Their browser encrypts th
 
 ## Run it locally
 
-You need Docker, Foundry, Node 22.13+, Java 21, Maven and `jq`.
+You need Docker with Compose, Foundry, Node 22.13+, Java 21, Maven, Rust and `jq`.
 
 ```sh
 git submodule update --init --recursive
-(cd contracts/lib/semaphore && yarn install)
+(cd contracts/lib/semaphore && node .yarn/releases/yarn-4.1.0.cjs workspaces focus --production semaphore-contracts)
 infra/bootstrap.sh
 (cd server && mvn spring-boot:run)
 ```
@@ -45,11 +45,13 @@ Open http://localhost:5173 and sign in as `admin`, `voter1`, `voter2` or `voter3
 
 To register, a voter scans their ID card. A browser cannot read the card's chip, so in this demo the scan is a file: pick one from `infra/mock-cnie/cards`. Those cards are signed by a development authority (`node infra/mock-cnie/make-cards.mjs` makes new ones), and the server checks that signature, the card's expiry date and the election's minimum age. Each card can register once per election.
 
-Publishing an election needs a key. With Rust installed, create one and paste the printed `x` and `y` into the form:
+Publishing an election needs a public key. Generate a disposable key for the local demo and paste the printed `x` and `y` into the form. Choose a private path outside the checkout for the secret key file.
 
 ```sh
-cd crypto && cargo run --features cli --bin tally-cli -- keygen --out key.json
+cd crypto && cargo run --features cli --bin tally-cli -- keygen --out "$HOME/evote-demo-key.json"
 ```
+
+Add two candidates before creating an election. Set registration to open now and leave enough time before voting opens to register. When voting opens, use the Vote page while signed out. Save the receipt shown after the ballot is recorded.
 
 ## Count the votes
 
@@ -61,7 +63,7 @@ After voting closes, whoever holds the election key counts the votes. The key ne
    cd tally && npm install && npm run tally -- export --election <contract address>
    ```
 
-2. Copy the folder to the offline machine with `key.json` and the `tally-cli` binary (`cargo build --release --features cli` in `crypto`), then run:
+2. Copy the folder to the offline machine with the `tally-cli` binary (`cargo build --release --features cli` in `crypto`). Run the following commands there, using the path to the key file you generated for `--key`.
 
    ```sh
    tally-cli verify --election election.json --ballots ballots.json --aggregate aggregate.json
@@ -79,16 +81,30 @@ After voting closes, whoever holds the election key counts the votes. The key ne
 
 ## Check an election
 
-Anyone can re-check an election at `/verify/<contract address>`, or from the "Verify this election yourself" link on its results. The page reads only the blockchain and IPFS, not the organiser's server, and checks:
+Anyone can re-check an election at `/verify/<contract address>` or follow **Verify this election yourself** on its results page. The page reads the blockchain and IPFS. It checks:
 
-- the contract comes from the official factory;
-- the description file matches its fingerprint on chain;
-- every ballot's proofs are valid, none is missing and no voter counts twice;
-- the ballots add up to the contract's encrypted totals;
+- the contract comes from the official factory
+- the description file matches its fingerprint on chain
+- the proofs for the encrypted ballots and their correspondence to the chain's vote events
+- the ballots add up to the contract's encrypted totals
 - the result's decryption proofs, and the audit file on IPFS.
 
 A voter can also paste the receipt shown after voting to confirm their ballot was counted.
 
+If transaction calldata is slow or unavailable, the verifier uses the proofs in the published audit file. If the RPC also lacks vote events, the page reports that it cannot check individual receipts or unique voters.
+
+## Run the automated demo
+
+The test creates an isolated Anvil, Postgres, Keycloak and IPFS stack on separate local ports. It registers three voters through the browser, checks that a forged card, bad ballot proof and second vote are refused, publishes the tally and verifies it from a signed-out browser.
+
+```sh
+(cd client && npm ci && npx playwright install chromium)
+(cd tally && npm ci)
+infra/e2e.sh
+```
+
+The test removes its containers and volumes on exit and prints the path to its logs and public verification report.
+
 ## Status
 
-This is a learning project, not ready for real elections. The contracts check every ballot and accept only a proven result, but whoever holds the election key could also decrypt a single ballot.
+For demos and learning only. The holder of the single tally key can decrypt individual ballots. Someone watching a voter or demanding their passphrase can coerce a vote. A relayer or network observer may correlate submissions by IP address or timing.
