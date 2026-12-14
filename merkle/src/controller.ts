@@ -1,6 +1,7 @@
 import express, { Express } from "express"
-import { MembersReq, SnapshotReq } from "./merkleDto"
 import { MerkleService } from "./service"
+
+const UINT256_MAX = (1n << 256n) - 1n
 
 export class MerkleController {
   private app: Express
@@ -8,7 +9,6 @@ export class MerkleController {
 
   constructor(service: MerkleService) {
     this.app = express()
-    this.app.use(express.json({ limit: "50mb" }))
     this.service = service
 
     this.registerRoutes()
@@ -22,48 +22,15 @@ export class MerkleController {
     // Public data: the browser takes the whole list, so nobody learns which voter is asking.
     this.app.get("/api/groups/:semaphoreAddress/:groupId/members", async (req, res) => {
       res.setHeader("Access-Control-Allow-Origin", "*")
-      const parsed = MembersReq.safeParse(req.params)
-      if (!parsed.success) return res.status(400).json({ error: "Invalid group" })
-      try {
-        return res.json(await this.service.getMembers(parsed.data.semaphoreAddress, parsed.data.groupId))
-      } catch (err: any) {
-        console.error("Reading members failed:", err?.message)
-        return res.status(502).json({ error: "Members could not be read from the chain" })
+      const { semaphoreAddress, groupId } = req.params
+      if (!/^0x[0-9a-fA-F]{40}$/.test(semaphoreAddress) || !/^\d{1,78}$/.test(groupId) || BigInt(groupId) > UINT256_MAX) {
+        return res.status(400).json({ error: "Invalid group" })
       }
-    })
-
-    this.app.post("/internal/groups/snapshot", async (req, res) => {
-      const parsed = SnapshotReq.safeParse(req.body)
-      if (!parsed.success) return res.status(400).json(parsed.error.flatten())
-
-      const { semaphoreAddress, groupId } = parsed.data
-      const depth = Number(parsed.data.depth)
-      const fromBlock = Number(parsed.data.fromBlock)
-      const toBlock = Number(parsed.data.toBlock)
-
-      if (!Number.isFinite(depth) || depth <= 0)
-        return res.status(400).json({ error: "Invalid depth" })
-      if (!Number.isFinite(fromBlock) || fromBlock < 0)
-        return res.status(400).json({ error: "Invalid fromBlock" })
-      if (!Number.isFinite(toBlock) || toBlock < 0)
-        return res.status(400).json({ error: "Invalid toBlock" })
-      if (fromBlock > toBlock)
-        return res.status(400).json({ error: "fromBlock must be <= toBlock" })
-
       try {
-        const result = await this.service.createSnapshot({
-          semaphoreAddress,
-          groupId,
-          depth,
-          fromBlock,
-          toBlock
-        })
-        return res.json(result)
-      } catch (err: any) {
-        const details = err?.details
-        const msg = err?.message ?? "Internal error"
-        if (details) return res.status(500).json({ error: msg, details })
-        return res.status(500).json({ error: msg })
+        return res.json(await this.service.getMembers(semaphoreAddress, groupId))
+      } catch (err) {
+        console.error("Reading members failed:", err instanceof Error ? err.message : String(err))
+        return res.status(502).json({ error: "Members could not be read from the chain" })
       }
     })
   }

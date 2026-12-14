@@ -2,20 +2,21 @@ import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { test } from "node:test"
 import { Group } from "@semaphore-protocol/group"
+import { Log } from "ethers"
 import { iface, provider } from "../src/config"
 import { MerkleController } from "../src/controller"
 import { MerkleService } from "../src/service"
 
 const address = "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
-const service = new MerkleService({} as any)
+const service = new MerkleService()
 
 function chainReturns(members: bigint[], root: bigint) {
   const logs = members.map((member, i) => {
-    const event = iface.getEvent("MemberAdded")!
-    return { ...iface.encodeEventLog(event, [0, i, member, root]), blockNumber: i, index: 0, address }
+    const event = iface.encodeEventLog(iface.getEvent("MemberAdded")!, [0, i, member, root])
+    return new Log({ ...event, blockNumber: i, index: 0, address, blockHash: "0x", transactionHash: "0x", transactionIndex: 0, removed: false }, provider)
   })
   // Reversed on purpose: the service must restore insertion order.
-  provider.getLogs = async () => logs.reverse() as any
+  provider.getLogs = async () => [...logs].reverse()
 }
 
 test("returns members in insertion order with their root", async () => {
@@ -33,14 +34,20 @@ test("rejects a list that does not match the chain root", async () => {
   await assert.rejects(service.getMembers(address, "0"), /root mismatch/)
 })
 
-test("offers no lookup for a single voter", async () => {
+test("has no single-voter lookup or snapshot route", async (t) => {
   const server = new MerkleController(service).getApp().listen(0)
+  t.after(() => server.close())
   const { port } = server.address() as AddressInfo
-  const response = await fetch(`http://127.0.0.1:${port}/internal/groups/merkle-proof`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ semaphoreAddress: address, groupId: "0", identityCommitment: "101" })
-  })
-  server.close()
-  assert.equal(response.status, 404)
+  for (const route of ["merkle-proof", "snapshot"]) {
+    const response = await fetch(`http://127.0.0.1:${port}/internal/groups/${route}`, { method: "POST" })
+    assert.equal(response.status, 404)
+  }
+})
+
+test("rejects group identifiers outside uint256 before querying the chain", async (t) => {
+  const server = new MerkleController(service).getApp().listen(0)
+  t.after(() => server.close())
+  const { port } = server.address() as AddressInfo
+  const response = await fetch(`http://127.0.0.1:${port}/api/groups/${address}/${1n << 256n}/members`)
+  assert.equal(response.status, 400)
 })
